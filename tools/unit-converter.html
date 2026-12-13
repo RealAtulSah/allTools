@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Unit Converter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Convert between length, weight, and temperature units. Live conversion with a swap button. Free.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Unit Converter</h1>
+    <p class="tool-description">Convert between length, weight, and temperature units with live updates.</p>
+
+    <div class="tool-controls">
+      <div class="control-row">
+        <label for="unitCategory">Category</label>
+        <select id="unitCategory">
+          <option value="length">Length</option>
+          <option value="weight">Weight</option>
+          <option value="temperature">Temperature</option>
+        </select>
+      </div>
+
+      <div class="control-row">
+        <label for="valueInput">Value</label>
+        <input type="number" id="valueInput" value="1" step="any">
+      </div>
+
+      <div class="control-row">
+        <label for="fromUnit">From</label>
+        <select id="fromUnit"></select>
+        <button type="button" class="btn btn-outline btn-icon" id="swapBtn" aria-label="Swap units" title="Swap units">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+        </button>
+        <label for="toUnit">To</label>
+        <select id="toUnit"></select>
+      </div>
+    </div>
+
+    <div class="result-display" id="resultDisplay" aria-live="polite">-</div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Unit Converter</h2>
+      <ol>
+        <li>Select a category (Length, Weight, Temperature).</li>
+        <li>Enter a value and select the "From" and "To" units.</li>
+        <li>The result updates live. Click the swap button to flip the units.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'Unit Converter');
+      renderRelatedTools('unit-converter', 'Converter');
+
+      const UNITS = {
+        length: {
+          units: ['Meter', 'Kilometer', 'Centimeter', 'Millimeter', 'Mile', 'Yard', 'Foot', 'Inch'],
+          toBase: {
+            Meter: 1,
+            Kilometer: 1000,
+            Centimeter: 0.01,
+            Millimeter: 0.001,
+            Mile: 1609.344,
+            Yard: 0.9144,
+            Foot: 0.3048,
+            Inch: 0.0254,
+          }
+        },
+        weight: {
+          units: ['Kilogram', 'Gram', 'Milligram', 'Pound', 'Ounce', 'Tonne', 'Stone'],
+          toBase: {
+            Kilogram: 1,
+            Gram: 0.001,
+            Milligram: 0.000001,
+            Pound: 0.45359237,
+            Ounce: 0.028349523125,
+            Tonne: 1000,
+            Stone: 6.35029318,
+          }
+        },
+        temperature: {
+          units: ['Celsius', 'Fahrenheit', 'Kelvin'],
+        }
+      };
+
+      const unitCategory = document.getElementById('unitCategory');
+      const fromUnit = document.getElementById('fromUnit');
+      const toUnit = document.getElementById('toUnit');
+      const valueInput = document.getElementById('valueInput');
+      const resultDisplay = document.getElementById('resultDisplay');
+      const swapBtn = document.getElementById('swapBtn');
+
+      unitCategory.addEventListener('change', populateUnits);
+      fromUnit.addEventListener('change', convert);
+      toUnit.addEventListener('change', convert);
+      valueInput.addEventListener('input', convert);
+
+      swapBtn.addEventListener('click', () => {
+        const temp = fromUnit.value;
+        fromUnit.value = toUnit.value;
+        toUnit.value = temp;
+        convert();
+      });
+
+      function populateSelect(selectEl, units, selectedIndex) {
+        const options = units.map((unit, idx) => {
+          const opt = document.createElement('option');
+          opt.value = unit;
+          opt.textContent = unit;
+          if (idx === selectedIndex) opt.selected = true;
+          return opt;
+        });
+        selectEl.replaceChildren(...options);
+      }
+
+      function populateUnits() {
+        const cat = UNITS[unitCategory.value];
+        populateSelect(fromUnit, cat.units, 0);
+        populateSelect(toUnit, cat.units, 1);
+        convert();
+      }
+
+      function formatNumber(num) {
+        if (num === 0 || Object.is(num, -0)) return '0';
+        const abs = Math.abs(num);
+        if (abs >= 0.01 && abs < 1000000) {
+          const rounded = parseFloat(num.toFixed(6));
+          return rounded === 0 ? '0' : String(rounded);
+        }
+        return num.toExponential(4);
+      }
+
+      function convert() {
+        const raw = valueInput.value.trim();
+        const val = parseFloat(raw);
+        if (raw === '' || Number.isNaN(val) || !Number.isFinite(val)) {
+          resultDisplay.textContent = '-';
+          return;
+        }
+
+        const cat = unitCategory.value;
+        const from = fromUnit.value;
+        const to = toUnit.value;
+        let result;
+
+        if (from === to) {
+          result = val;
+        } else if (cat === 'temperature') {
+          result = convertTemp(val, from, to);
+        } else {
+          const toBase = UNITS[cat].toBase;
+          const baseVal = val * toBase[from];
+          result = baseVal / toBase[to];
+        }
+
+        const displayVal = val === 0 ? 0 : val;
+        resultDisplay.textContent = `${displayVal} ${from} = ${formatNumber(result)} ${to}`;
+      }
+
+      function convertTemp(val, from, to) {
+        let celsius;
+        switch (from) {
+          case 'Celsius': celsius = val; break;
+          case 'Fahrenheit': celsius = (val - 32) * 5 / 9; break;
+          case 'Kelvin': celsius = val - 273.15; break;
+        }
+        switch (to) {
+          case 'Celsius': return celsius;
+          case 'Fahrenheit': return celsius * 9 / 5 + 32;
+          case 'Kelvin': return celsius + 273.15;
+        }
+      }
+
+      populateUnits();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF Page Extractor | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Extract specific pages from a PDF into a new separate PDF. Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF Page Extractor</h1>
+    <p class="tool-description">Pull specific pages out of a PDF into a new, separate PDF.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></span>
+      <p>Drag &amp; drop your PDF here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="application/pdf">
+      <p class="upload-hint">Accepts: PDF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Select pages to extract:</label>
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline btn-small" id="selectAll">Select All</button>
+          <button type="button" class="btn btn-outline btn-small" id="deselectAll">Deselect All</button>
+        </div>
+      </div>
+      <div id="statusBar" class="status-bar"></div>
+    </div>
+
+    <div class="thumbnail-grid" id="thumbGrid" style="display:none"></div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Extracted PDF</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF Page Extractor</h2>
+      <ol>
+        <li>Upload a PDF file.</li>
+        <li>Click page thumbnails to select the pages you want to extract.</li>
+        <li>Click "Download Extracted PDF" to save a new PDF containing only the selected pages.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF Page Extractor');
+      renderRelatedTools('extract-pdf-pages', 'PDF');
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const thumbGrid = document.getElementById('thumbGrid');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const statusBar = document.getElementById('statusBar');
+
+      let currentFile = null;
+      let pdfBytes = null;
+      let totalPages = 0;
+      let selected = new Set();
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        try {
+          currentFile = file;
+          pdfBytes = await file.arrayBuffer();
+          selected.clear();
+
+          const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(pdfBytes).slice() }).promise;
+          totalPages = pdf.numPages;
+
+          thumbGrid.innerHTML = '';
+          for (let i = 1; i <= totalPages; i++) {
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 0.3 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+            const div = document.createElement('div');
+            div.className = 'thumbnail-item';
+            div.dataset.page = String(i);
+            div.tabIndex = 0;
+            div.setAttribute('role', 'button');
+            div.setAttribute('aria-pressed', 'false');
+            div.setAttribute('aria-label', `Select page ${i} for extraction`);
+            div.innerHTML = `
+              <div class="thumb-badge">${i}</div>
+              <div class="thumb-label">Page ${i}</div>
+            `;
+            div.prepend(canvas);
+            div.addEventListener('click', () => toggleSelect(div, i));
+            div.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleSelect(div, i);
+              }
+            });
+            thumbGrid.appendChild(div);
+          }
+
+          uploadZone.style.display = 'none';
+          toolControls.style.display = '';
+          thumbGrid.style.display = '';
+          downloadBtn.style.display = '';
+          updateStatus();
+        } catch (err) {
+          toolControls.style.display = '';
+          showStatus(statusBar, 'Error loading PDF: ' + err.message, 'error');
+        }
+      }
+
+      function toggleSelect(div, pageNum) {
+        if (selected.has(pageNum)) {
+          selected.delete(pageNum);
+          div.classList.remove('selected');
+          div.setAttribute('aria-pressed', 'false');
+        } else {
+          selected.add(pageNum);
+          div.classList.add('selected');
+          div.setAttribute('aria-pressed', 'true');
+        }
+        updateStatus();
+      }
+
+      function updateStatus() {
+        const msg = selected.size > 0
+          ? `${selected.size} of ${totalPages} pages selected`
+          : `${totalPages} pages - click to select pages for extraction`;
+        showStatus(statusBar, msg, 'info');
+      }
+
+      document.getElementById('selectAll').addEventListener('click', () => {
+        thumbGrid.querySelectorAll('.thumbnail-item').forEach((d, i) => {
+          selected.add(i + 1);
+          d.classList.add('selected');
+          d.setAttribute('aria-pressed', 'true');
+        });
+        updateStatus();
+      });
+
+      document.getElementById('deselectAll').addEventListener('click', () => {
+        selected.clear();
+        thumbGrid.querySelectorAll('.thumbnail-item').forEach(d => {
+          d.classList.remove('selected');
+          d.setAttribute('aria-pressed', 'false');
+        });
+        updateStatus();
+      });
+
+      downloadBtn.addEventListener('click', async () => {
+        if (selected.size === 0) {
+          showStatus(statusBar, 'Please select at least one page to extract.', 'error');
+          return;
+        }
+
+        downloadBtn.textContent = 'Extracting...';
+        downloadBtn.disabled = true;
+
+        try {
+          const { PDFDocument } = PDFLib;
+          const sourcePdf = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+          const newPdf = await PDFDocument.create();
+
+          const indices = Array.from(selected).sort((a, b) => a - b).map(p => p - 1);
+          const pages = await newPdf.copyPages(sourcePdf, indices);
+          pages.forEach(p => newPdf.addPage(p));
+
+          const newBytes = await newPdf.save();
+          downloadBlob(new Blob([newBytes], { type: 'application/pdf' }), `${getFileNameWithoutExt(currentFile.name)}-extracted.pdf`);
+
+          showStatus(statusBar, `Extracted ${selected.size} page${selected.size > 1 ? 's' : ''} into a new PDF.`, 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Error extracting pages: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download Extracted PDF';
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

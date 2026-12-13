@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Image Compressor | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Compress JPG, PNG, WebP, BMP, and GIF images with adjustable quality and format selection. See file size reduction live. Free, no upload, processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense: header banner --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Image Compressor</h1>
+    <p class="tool-description">Reduce image file size by re-encoding at adjustable quality. Choose your preferred output format before downloading.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></span>
+      <p>Drag &amp; drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP, GIF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label for="qualitySlider">Quality</label>
+        <input type="range" id="qualitySlider" min="10" max="100" value="80">
+        <span class="value-display" id="qualityValue">80%</span>
+      </div>
+      <div id="formatNotice" class="help-text" style="display:none; color: #4B5563; font-size: 0.85rem; margin-top: 0.75rem; background: #EFF6FF; border: 1px solid #BFDBFE; padding: 0.75rem 1rem; border-radius: 8px;"></div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label">
+            <span>Original</span>
+            <span class="file-size" id="originalSize"></span>
+          </div>
+          <div class="preview-panel-content">
+            <img id="originalPreview" alt="Original image">
+          </div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label">
+            <span>Compressed</span>
+            <span class="file-size" id="compressedSize"></span>
+          </div>
+          <div class="preview-panel-content">
+            <img id="compressedPreview" alt="Compressed image">
+          </div>
+        </div>
+      </div>
+      <div id="reductionBar" class="status-bar success" style="margin-top: 1rem; display: none;"></div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="original" selected>Original Format</option>
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Compressed Image</button>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense: in-content --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Image Compressor</h2>
+      <ol>
+        <li>Upload a JPG, PNG, WebP, BMP, or GIF image by dragging it into the box above or clicking "Choose File."</li>
+        <li>Select your desired output image format (defaults to the original image format).</li>
+        <li>Adjust the quality slider to reduce file size.</li>
+        <li>Compare the original and compressed previews live, along with their file sizes.</li>
+        <li>Click "Download" to save the compressed image in your selected format.</li>
+      </ol>
+    </section>
+
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Image Compressor');
+      renderRelatedTools('compress-image', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const qualitySlider = document.getElementById('qualitySlider');
+      const qualityValue = document.getElementById('qualityValue');
+      const outputFormat = document.getElementById('outputFormat');
+      const formatNotice = document.getElementById('formatNotice');
+      const originalPreview = document.getElementById('originalPreview');
+      const compressedPreview = document.getElementById('compressedPreview');
+      const originalSizeEl = document.getElementById('originalSize');
+      const compressedSizeEl = document.getElementById('compressedSize');
+      const reductionBar = document.getElementById('reductionBar');
+
+      let currentFile = null;
+      let currentImg = null;
+      let compressedBlob = null;
+      let originalMime = 'image/jpeg';
+      let originalExt = 'jpg';
+      let exportedExt = 'jpg';
+      let lastPreviewUrl = null;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        try {
+          currentImg = await loadImageFromFile(file);
+        } catch (err) {
+          showStatus(reductionBar, 'Unable to load this image file. Please try another JPG, PNG, WebP, BMP, or GIF file.', 'error');
+          previewArea.style.display = '';
+          return;
+        }
+        currentFile = file;
+
+        originalExt = getFileExtension(file.name);
+        originalMime = mimeFromExt(originalExt);
+
+        const origOpt = outputFormat.querySelector('option[value="original"]');
+        if (origOpt) {
+          origOpt.textContent = originalMime === 'image/gif'
+            ? 'Original Format (GIF -> PNG)'
+            : `Original Format (${originalExt.toUpperCase()})`;
+        }
+        outputFormat.value = 'original';
+
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        previewArea.style.display = '';
+        const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+        if (outputFormatWrapper) outputFormatWrapper.style.display = '';
+
+        originalPreview.src = currentImg.src;
+        originalSizeEl.textContent = formatFileSize(file.size);
+
+        compress();
+      }
+
+      qualitySlider.addEventListener('input', () => {
+        qualityValue.textContent = qualitySlider.value + '%';
+        compress();
+      });
+
+      outputFormat.addEventListener('change', compress);
+
+      function quantizeImageData(ctx, width, height, quality) {
+        if (quality >= 0.99) return;
+        const imgData = ctx.getImageData(0, 0, width, height);
+        const data = imgData.data;
+        const factor = 1 - quality;
+        const step = Math.max(2, Math.round(factor * 45));
+
+        for (let i = 0; i < data.length; i += 4) {
+          data[i]     = Math.min(255, Math.round(data[i] / step) * step);
+          data[i + 1] = Math.min(255, Math.round(data[i + 1] / step) * step);
+          data[i + 2] = Math.min(255, Math.round(data[i + 2] / step) * step);
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      async function compress() {
+        if (!currentImg) return;
+
+        const requestedMime = outputFormat.value === 'original' ? originalMime : outputFormat.value;
+        const targetMime = requestedMime === 'image/gif' ? 'image/png' : requestedMime;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = currentImg.naturalWidth;
+        canvas.height = currentImg.naturalHeight;
+        const ctx = canvas.getContext('2d');
+
+        if (targetMime === 'image/jpeg' || targetMime === 'image/bmp') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(currentImg, 0, 0);
+
+        const quality = parseInt(qualitySlider.value, 10) / 100;
+
+        if (targetMime === 'image/png' && quality < 0.99) {
+          quantizeImageData(ctx, canvas.width, canvas.height, quality);
+        }
+
+        compressedBlob = await exportCanvasBlob(canvas, targetMime, quality);
+        const actualMime = targetMime === 'image/bmp' ? 'image/bmp' : (compressedBlob.type || targetMime);
+        exportedExt = extFromMime(actualMime);
+
+        if (lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
+        lastPreviewUrl = URL.createObjectURL(compressedBlob);
+        compressedPreview.src = lastPreviewUrl;
+        compressedSizeEl.textContent = formatFileSize(compressedBlob.size);
+
+        const reduction = ((1 - compressedBlob.size / currentFile.size) * 100).toFixed(1);
+
+        if (requestedMime === 'image/gif') {
+          formatNotice.textContent = 'Browsers cannot re-encode GIF files directly, so the compressed image is exported as PNG (.png). Choose WebP or JPG below for smaller file sizes.';
+          formatNotice.style.display = '';
+        } else if (targetMime === 'image/bmp') {
+          formatNotice.textContent = 'BMP is an uncompressed format and ignores the quality slider. Select WebP or JPG below for smaller file sizes.';
+          formatNotice.style.display = '';
+        } else {
+          formatNotice.style.display = 'none';
+        }
+
+        if (parseFloat(reduction) > 0) {
+          showStatus(reductionBar, `Reduced by ${reduction}% (${formatFileSize(currentFile.size)} -> ${formatFileSize(compressedBlob.size)})`, 'success');
+        } else {
+          showStatus(reductionBar, `Original is already optimized (${formatFileSize(currentFile.size)} -> ${formatFileSize(compressedBlob.size)}). Lower the quality slider or select WebP / JPG format for higher compression.`);
+        }
+
+        downloadBtn.textContent = `Download Compressed Image (.${exportedExt})`;
+        downloadBtn.style.display = '';
+      }
+
+      downloadBtn.addEventListener('click', () => {
+        if (!compressedBlob) return;
+        const baseName = getFileNameWithoutExt(currentFile.name);
+        downloadBlob(compressedBlob, `${baseName}-compressed.${exportedExt}`);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Watermark Adder - Free Online Tool | PixelPress</title>
+  <meta name="description" content="Add text or logo watermarks to images with adjustable opacity, position, and repeat. Free, no upload.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Watermark Adder</h1>
+    <p class="tool-description">Overlay a text watermark (or uploaded logo) onto an image, with adjustable opacity and position.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg></span>
+      <p>Drag & drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label for="wmText">Watermark Text</label>
+        <input type="text" id="wmText" value="PixelPress" placeholder="Enter watermark text" style="flex:1">
+      </div>
+      <div class="control-row">
+        <label for="logoInput">Or Upload Logo</label>
+        <div class="flex flex-wrap items-center gap-1" style="flex:1; min-width:0;">
+          <button type="button" class="btn btn-outline btn-small" id="chooseLogoBtn">Choose Logo</button>
+          <input type="file" id="logoInput" accept="image/*" style="display:none">
+          <span id="logoName" style="font-size:0.85rem;color:#475569;overflow-wrap:anywhere;"></span>
+          <button type="button" class="btn btn-outline btn-small" id="clearLogo" style="display:none">Clear Logo</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <label for="wmOpacity">Opacity</label>
+        <input type="range" id="wmOpacity" min="5" max="100" value="30">
+        <span class="value-display" id="opacityVal">30%</span>
+      </div>
+      <div class="control-row">
+        <label for="wmFontSize">Font Size</label>
+        <input type="range" id="wmFontSize" min="12" max="200" value="48">
+        <span class="value-display" id="fontSizeVal">48px</span>
+      </div>
+      <div class="control-row">
+        <label>Position</label>
+        <div class="btn-group" id="positionBtns">
+          <button type="button" class="btn btn-outline btn-small" data-pos="tl" aria-pressed="false">TL</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="tc" aria-pressed="false">TC</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="tr" aria-pressed="false">TR</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="ml" aria-pressed="false">ML</button>
+          <button type="button" class="btn btn-outline btn-small active" data-pos="mc" aria-pressed="true">Center</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="mr" aria-pressed="false">MR</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="bl" aria-pressed="false">BL</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="bc" aria-pressed="false">BC</button>
+          <button type="button" class="btn btn-outline btn-small" data-pos="br" aria-pressed="false">BR</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Original</span></div>
+          <div class="preview-panel-content"><img id="originalPreview" alt="Original"></div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Watermarked</span></div>
+          <div class="preview-panel-content"><canvas id="resultCanvas"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="original" selected>Original Format</option>
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+        <option value="image/bmp">BMP (.bmp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Watermarked Image</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Watermark Adder</h2>
+      <ol>
+        <li>Upload an image.</li>
+        <li>Type watermark text or upload a logo image.</li>
+        <li>Adjust opacity, font size, and position using the controls.</li>
+        <li>Preview the result and click "Download" to save.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Watermark Adder');
+      renderRelatedTools('add-watermark', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const wmText = document.getElementById('wmText');
+      const wmOpacity = document.getElementById('wmOpacity');
+      const wmFontSize = document.getElementById('wmFontSize');
+      const opacityVal = document.getElementById('opacityVal');
+      const fontSizeVal = document.getElementById('fontSizeVal');
+      const originalPreview = document.getElementById('originalPreview');
+      const resultCanvas = document.getElementById('resultCanvas');
+      const logoInput = document.getElementById('logoInput');
+      const chooseLogoBtn = document.getElementById('chooseLogoBtn');
+      const logoName = document.getElementById('logoName');
+      const clearLogo = document.getElementById('clearLogo');
+
+      let currentFile = null;
+      let currentImg = null;
+      let logoImg = null;
+      let position = 'mc';
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+      chooseLogoBtn.addEventListener('click', () => logoInput.click());
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+        originalPreview.src = currentImg.src;
+
+        const outputFormat = document.getElementById('outputFormat');
+        const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+        const origExt = getFileExtension(file.name);
+        const origOpt = outputFormat ? outputFormat.querySelector('option[value="original"]') : null;
+        if (origOpt) {
+          origOpt.textContent = `Original Format (${origExt.toUpperCase()})`;
+        }
+        if (outputFormat) outputFormat.value = 'original';
+
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        previewArea.style.display = '';
+        if (outputFormatWrapper) outputFormatWrapper.style.display = '';
+        downloadBtn.style.display = '';
+        render();
+      }
+
+      logoInput.addEventListener('change', async () => {
+        if (logoInput.files[0]) {
+          try {
+            logoImg = await loadImageFromFile(logoInput.files[0]);
+            logoName.textContent = logoInput.files[0].name;
+            clearLogo.style.display = '';
+            render();
+          } catch (err) {
+            logoImg = null;
+            logoName.textContent = 'Could not load logo image';
+          }
+        }
+      });
+
+      clearLogo.addEventListener('click', () => {
+        logoImg = null;
+        logoName.textContent = '';
+        clearLogo.style.display = 'none';
+        logoInput.value = '';
+        render();
+      });
+
+      wmText.addEventListener('input', render);
+      wmOpacity.addEventListener('input', () => { opacityVal.textContent = wmOpacity.value + '%'; render(); });
+      wmFontSize.addEventListener('input', () => { fontSizeVal.textContent = wmFontSize.value + 'px'; render(); });
+
+      document.getElementById('positionBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pos]');
+        if (!btn) return;
+        document.querySelectorAll('[data-pos]').forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        position = btn.dataset.pos;
+        render();
+      });
+
+      function render() {
+        if (!currentImg) return;
+        const w = currentImg.naturalWidth;
+        const h = currentImg.naturalHeight;
+        resultCanvas.width = w;
+        resultCanvas.height = h;
+        const ctx = resultCanvas.getContext('2d');
+        ctx.drawImage(currentImg, 0, 0);
+
+        const opacity = parseInt(wmOpacity.value, 10) / 100;
+        ctx.globalAlpha = opacity;
+
+        if (logoImg) {
+          const lw = Math.min(w * 0.3, logoImg.naturalWidth);
+          const lh = lw * (logoImg.naturalHeight / logoImg.naturalWidth);
+          const pos = getPosition(w, h, lw, lh);
+          ctx.drawImage(logoImg, pos.x, pos.y, lw, lh);
+        } else {
+          const text = wmText.value || 'Watermark';
+          const fontSize = parseInt(wmFontSize.value, 10);
+          ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = Math.max(1, fontSize / 20);
+          const metrics = ctx.measureText(text);
+          const tw = metrics.width;
+          const th = fontSize;
+          const pos = getPosition(w, h, tw, th);
+          ctx.strokeText(text, pos.x, pos.y);
+          ctx.fillText(text, pos.x, pos.y);
+        }
+
+        ctx.globalAlpha = 1;
+      }
+
+      function getPosition(canvasW, canvasH, objW, objH) {
+        const pad = 20;
+        const positions = {
+          tl: { x: pad, y: pad },
+          tc: { x: (canvasW - objW) / 2, y: pad },
+          tr: { x: canvasW - objW - pad, y: pad },
+          ml: { x: pad, y: (canvasH - objH) / 2 },
+          mc: { x: (canvasW - objW) / 2, y: (canvasH - objH) / 2 },
+          mr: { x: canvasW - objW - pad, y: (canvasH - objH) / 2 },
+          bl: { x: pad, y: canvasH - objH - pad },
+          bc: { x: (canvasW - objW) / 2, y: canvasH - objH - pad },
+          br: { x: canvasW - objW - pad, y: canvasH - objH - pad },
+        };
+        return positions[position] || positions.mc;
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!currentImg) return;
+        const outputFormat = document.getElementById('outputFormat');
+        const origExt = getFileExtension(currentFile.name);
+        const origMime = mimeFromExt(origExt);
+        const mime = (!outputFormat || outputFormat.value === 'original') ? origMime : outputFormat.value;
+        const ext = extFromMime(mime);
+
+        let canvasToExport = resultCanvas;
+        if (mime === 'image/jpeg') {
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = resultCanvas.width;
+          tmpCanvas.height = resultCanvas.height;
+          const tmpCtx = tmpCanvas.getContext('2d');
+          tmpCtx.fillStyle = '#FFFFFF';
+          tmpCtx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          tmpCtx.drawImage(resultCanvas, 0, 0);
+          canvasToExport = tmpCanvas;
+        }
+
+        const blob = await exportCanvasBlob(canvasToExport, mime, 0.92);
+        downloadBlob(blob, `${getFileNameWithoutExt(currentFile.name)}-watermarked.${ext}`);
+      });
+    });
+  </script>
+</body>
+</html>

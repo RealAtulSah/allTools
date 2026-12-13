@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Background Color Remover - Free Online Tool | PixelPress</title>
+  <meta name="description" content="Remove image backgrounds 100% client-side using smart edge flood-fill, global color matching, and manual eyedropper. Free, offline, no server upload.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense: header banner --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Background Color Remover</h1>
+    <p class="tool-description">Remove solid or gradient image backgrounds 100% in your browser using smart edge flood-fill, global color matching, or manual eyedropper.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"></path><path d="m5 2 5 5"></path><path d="M2 13h15"></path></svg></span>
+      <p>Drag & drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label for="removalMode">Removal Mode</label>
+        <select id="removalMode">
+          <option value="flood-fill" selected>Smart Edge Flood-Fill (Auto)</option>
+          <option value="global-match">Global Color Match</option>
+          <option value="manual">Manual Eyedropper</option>
+        </select>
+      </div>
+
+      <div class="control-row" id="bgFillRow">
+        <label for="bgFillSelect">Background Fill</label>
+        <div class="flex flex-wrap items-center gap-1" style="flex:1; min-width:0;">
+          <select id="bgFillSelect" style="flex:1; min-width:0;">
+            <option value="transparent" selected>Transparent Background</option>
+            <option value="#FFFFFF">Solid White (#FFFFFF)</option>
+            <option value="#0055A5">Passport Blue (#0055A5)</option>
+            <option value="#000000">Solid Black (#000000)</option>
+            <option value="custom">Custom Color...</option>
+          </select>
+          <input type="color" id="customColorPicker" value="#2563eb" aria-label="Custom background color" style="display:none;">
+        </div>
+      </div>
+
+      <div class="control-row" id="sensitivityRow">
+        <label for="sensitivity">Sensitivity / Threshold</label>
+        <input type="range" id="sensitivity" min="5" max="120" value="35">
+        <span class="value-display" id="sensVal">35</span>
+      </div>
+
+      <div class="control-row" id="manualRow" style="display:none">
+        <label for="manualScope">Eyedropper Options</label>
+        <div class="flex flex-wrap items-center gap-1" style="flex:1; min-width:0;">
+          <div class="color-swatch" id="pickedSwatch" style="width:36px;height:36px;background:#cbd5e1;border-radius:6px;border:1px solid #cbd5e1;"></div>
+          <span id="pickedHex" style="font-weight:700;font-size:0.9rem;min-width:72px;">#------</span>
+          <select id="manualScope" aria-label="Eyedropper removal scope" style="flex:1; min-width:160px;">
+            <option value="connected" selected>Connected Region (Flood-Fill)</option>
+            <option value="global">Global Color Match</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="loadingStatus" class="status-bar" style="display:none; margin: 1rem 0;"></div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Original</span></div>
+          <div class="preview-panel-content" id="sourcePanelContent">
+            <canvas id="sourceCanvas" style="touch-action:manipulation;"></canvas>
+          </div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Background Removed</span></div>
+          <div class="preview-panel-content checkerboard">
+            <canvas id="resultCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="image/png" selected>PNG (.png - preserves transparency)</option>
+        <option value="image/webp">WebP (.webp - preserves transparency)</option>
+        <option value="image/jpeg">JPG (.jpg - solid background)</option>
+        <option value="image/bmp">BMP (.bmp - solid background)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Result Image</button>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense: in-content --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Background Color Remover</h2>
+      <ol>
+        <li>Upload a photo, portrait, product, logo, or image file.</li>
+        <li>Smart Edge Flood-Fill automatically removes connected background pixels from the image borders while preserving matching colors inside your subject.</li>
+        <li>Switch to Global Color Match to also clear enclosed background holes, or choose Manual Eyedropper and click or tap the Original image to target a specific color.</li>
+        <li>Optionally switch Background Fill between Transparent, Solid White, Passport Blue, Solid Black, or a Custom Color without losing foreground transparency, then download your result.</li>
+      </ol>
+    </section>
+
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Background Color Remover');
+      renderRelatedTools('remove-background-color', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const sourceCanvas = document.getElementById('sourceCanvas');
+      const resultCanvas = document.getElementById('resultCanvas');
+      const removalMode = document.getElementById('removalMode');
+      const bgFillSelect = document.getElementById('bgFillSelect');
+      const customColorPicker = document.getElementById('customColorPicker');
+      const sensitivity = document.getElementById('sensitivity');
+      const sensVal = document.getElementById('sensVal');
+      const manualRow = document.getElementById('manualRow');
+      const manualScope = document.getElementById('manualScope');
+      const pickedSwatch = document.getElementById('pickedSwatch');
+      const pickedHex = document.getElementById('pickedHex');
+      const loadingStatus = document.getElementById('loadingStatus');
+
+      // Offscreen canvas stores extracted transparent foreground separately from display resultCanvas
+      const extractedCanvas = document.createElement('canvas');
+
+      let currentFile = null;
+      let currentImg = null;
+      let pickedColor = null; // { r, g, b, x, y }
+      let sourceData = null;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+
+        sourceCanvas.width = currentImg.naturalWidth;
+        sourceCanvas.height = currentImg.naturalHeight;
+        const ctx = sourceCanvas.getContext('2d');
+        ctx.drawImage(currentImg, 0, 0);
+        sourceData = ctx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+
+        pickedColor = null;
+        pickedSwatch.style.background = '#cbd5e1';
+        pickedHex.textContent = '#------';
+
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        previewArea.style.display = '';
+        updateCursor();
+        processBackgroundRemoval();
+      }
+
+      function updateCursor() {
+        sourceCanvas.style.cursor = removalMode.value === 'manual' ? 'crosshair' : 'default';
+      }
+
+      removalMode.addEventListener('change', () => {
+        manualRow.style.display = removalMode.value === 'manual' ? '' : 'none';
+        updateCursor();
+        processBackgroundRemoval();
+      });
+
+      manualScope.addEventListener('change', () => {
+        if (removalMode.value === 'manual') {
+          processBackgroundRemoval();
+        }
+      });
+
+      bgFillSelect.addEventListener('change', () => {
+        customColorPicker.style.display = bgFillSelect.value === 'custom' ? 'inline-block' : 'none';
+        applyFillAndDisplay();
+      });
+
+      customColorPicker.addEventListener('input', applyFillAndDisplay);
+
+      sensitivity.addEventListener('input', () => {
+        sensVal.textContent = sensitivity.value;
+        processBackgroundRemoval();
+      });
+
+      function pickColorAtClientPoint(clientX, clientY) {
+        if (!sourceData || removalMode.value !== 'manual') return;
+        const rect = sourceCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const scaleX = sourceCanvas.width / rect.width;
+        const scaleY = sourceCanvas.height / rect.height;
+        const x = Math.max(0, Math.min(sourceCanvas.width - 1, Math.floor((clientX - rect.left) * scaleX)));
+        const y = Math.max(0, Math.min(sourceCanvas.height - 1, Math.floor((clientY - rect.top) * scaleY)));
+        const idx = (y * sourceCanvas.width + x) * 4;
+        const r = sourceData.data[idx];
+        const g = sourceData.data[idx + 1];
+        const b = sourceData.data[idx + 2];
+        pickedColor = { r, g, b, x, y };
+        const hex = '#' + [r, g, b].map(c => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+        pickedSwatch.style.background = hex;
+        pickedHex.textContent = hex;
+        processBackgroundRemoval();
+      }
+
+      // Support both pointer/touch taps and mouse clicks cleanly
+      let pointerStart = null;
+      let handledPointerPick = false;
+
+      sourceCanvas.addEventListener('pointerdown', (e) => {
+        if (removalMode.value !== 'manual') return;
+        pointerStart = { x: e.clientX, y: e.clientY };
+      });
+
+      sourceCanvas.addEventListener('pointerup', (e) => {
+        if (removalMode.value !== 'manual' || !pointerStart) return;
+        const dist = Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y);
+        pointerStart = null;
+        if (dist <= 12) {
+          handledPointerPick = true;
+          pickColorAtClientPoint(e.clientX, e.clientY);
+          setTimeout(() => { handledPointerPick = false; }, 100);
+        }
+      });
+
+      sourceCanvas.addEventListener('click', (e) => {
+        if (handledPointerPick) return;
+        pickColorAtClientPoint(e.clientX, e.clientY);
+      });
+
+      function sampleBorderPalette(src, w, h) {
+        const palette = [];
+        const step = Math.max(1, Math.floor(Math.min(w, h) / 60));
+
+        function addSample(idx) {
+          const r = src[idx], g = src[idx + 1], b = src[idx + 2];
+          for (let i = 0; i < palette.length; i++) {
+            const c = palette[i];
+            const dr = r - c.r, dg = g - c.g, db = b - c.b;
+            if (dr * dr + dg * dg + db * db <= 18 * 18) return;
+          }
+          if (palette.length < 24) {
+            palette.push({ r, g, b });
+          }
+        }
+
+        for (let x = 0; x < w; x += step) {
+          addSample(x * 4);
+          addSample(((h - 1) * w + x) * 4);
+        }
+        for (let y = 0; y < h; y += step) {
+          addSample((y * w) * 4);
+          addSample((y * w + w - 1) * 4);
+        }
+        return palette;
+      }
+
+      function minPaletteDist(r, g, b, palette) {
+        let minSq = Infinity;
+        for (let j = 0; j < palette.length; j++) {
+          const bg = palette[j];
+          const dr = r - bg.r, dg = g - bg.g, db = b - bg.b;
+          const sq = dr * dr + dg * dg + db * db;
+          if (sq < minSq) minSq = sq;
+        }
+        return Math.sqrt(minSq);
+      }
+
+      function processBackgroundRemoval() {
+        if (!currentImg || !sourceData) return;
+        const mode = removalMode.value;
+
+        if (mode === 'flood-fill') {
+          runSmartEdgeFloodFill();
+        } else if (mode === 'global-match') {
+          runGlobalColorMatch();
+        } else if (mode === 'manual') {
+          runManualRemoval();
+        }
+      }
+
+      function runSmartEdgeFloodFill() {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const src = sourceData.data;
+        const total = w * h;
+        const thresh = parseInt(sensitivity.value, 10);
+        const feather = 20;
+        const palette = sampleBorderPalette(src, w, h);
+
+        const visited = new Uint8Array(total);
+        const queue = new Int32Array(total);
+        let head = 0;
+        let tail = 0;
+
+        function trySeed(x, y) {
+          const idx = y * w + x;
+          if (visited[idx]) return;
+          const p = idx * 4;
+          if (minPaletteDist(src[p], src[p + 1], src[p + 2], palette) <= thresh) {
+            visited[idx] = 1;
+            queue[tail++] = idx;
+          }
+        }
+
+        for (let x = 0; x < w; x++) {
+          trySeed(x, 0);
+          trySeed(x, h - 1);
+        }
+        for (let y = 1; y < h - 1; y++) {
+          trySeed(0, y);
+          trySeed(w - 1, y);
+        }
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const x = idx % w;
+          const y = (idx - x) / w;
+
+          if (x > 0) {
+            const n = idx - 1;
+            if (!visited[n]) {
+              const p = n * 4;
+              if (minPaletteDist(src[p], src[p + 1], src[p + 2], palette) <= thresh) {
+                visited[n] = 1;
+                queue[tail++] = n;
+              }
+            }
+          }
+          if (x < w - 1) {
+            const n = idx + 1;
+            if (!visited[n]) {
+              const p = n * 4;
+              if (minPaletteDist(src[p], src[p + 1], src[p + 2], palette) <= thresh) {
+                visited[n] = 1;
+                queue[tail++] = n;
+              }
+            }
+          }
+          if (y > 0) {
+            const n = idx - w;
+            if (!visited[n]) {
+              const p = n * 4;
+              if (minPaletteDist(src[p], src[p + 1], src[p + 2], palette) <= thresh) {
+                visited[n] = 1;
+                queue[tail++] = n;
+              }
+            }
+          }
+          if (y < h - 1) {
+            const n = idx + w;
+            if (!visited[n]) {
+              const p = n * 4;
+              if (minPaletteDist(src[p], src[p + 1], src[p + 2], palette) <= thresh) {
+                visited[n] = 1;
+                queue[tail++] = n;
+              }
+            }
+          }
+        }
+
+        extractedCanvas.width = w;
+        extractedCanvas.height = h;
+        const ctx = extractedCanvas.getContext('2d');
+        const resData = ctx.createImageData(w, h);
+        const dst = resData.data;
+
+        for (let idx = 0; idx < total; idx++) {
+          const p = idx * 4;
+          if (visited[idx]) {
+            dst[p] = dst[p + 1] = dst[p + 2] = dst[p + 3] = 0;
+          } else {
+            const x = idx % w;
+            const y = (idx - x) / w;
+            const isBoundary =
+              (x > 0 && visited[idx - 1]) ||
+              (x < w - 1 && visited[idx + 1]) ||
+              (y > 0 && visited[idx - w]) ||
+              (y < h - 1 && visited[idx + w]);
+
+            const pr = src[p], pg = src[p + 1], pb = src[p + 2], pa = src[p + 3];
+            if (isBoundary) {
+              const d = minPaletteDist(pr, pg, pb, palette);
+              if (d <= thresh + feather) {
+                const alphaRatio = Math.max(0, Math.min(1, (d - thresh) / feather));
+                dst[p] = pr; dst[p + 1] = pg; dst[p + 2] = pb;
+                dst[p + 3] = Math.round(pa * alphaRatio);
+                continue;
+              }
+            }
+            dst[p] = pr; dst[p + 1] = pg; dst[p + 2] = pb; dst[p + 3] = pa;
+          }
+        }
+
+        ctx.putImageData(resData, 0, 0);
+        showStatus(loadingStatus, 'Smart Edge Flood-Fill complete. Inner subject colors remain preserved.', 'success');
+        applyFillAndDisplay();
+      }
+
+      function runGlobalColorMatch() {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const src = sourceData.data;
+        const thresh = parseInt(sensitivity.value, 10);
+        const feather = 18;
+        const palette = sampleBorderPalette(src, w, h);
+
+        extractedCanvas.width = w;
+        extractedCanvas.height = h;
+        const ctx = extractedCanvas.getContext('2d');
+        const resData = ctx.createImageData(w, h);
+        const dst = resData.data;
+
+        for (let i = 0; i < src.length; i += 4) {
+          const pr = src[i], pg = src[i + 1], pb = src[i + 2], pa = src[i + 3];
+          const minDist = minPaletteDist(pr, pg, pb, palette);
+
+          if (minDist <= thresh) {
+            dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0;
+          } else if (minDist <= thresh + feather) {
+            const alphaRatio = (minDist - thresh) / feather;
+            dst[i] = pr; dst[i + 1] = pg; dst[i + 2] = pb;
+            dst[i + 3] = Math.round(pa * alphaRatio);
+          } else {
+            dst[i] = pr; dst[i + 1] = pg; dst[i + 2] = pb; dst[i + 3] = pa;
+          }
+        }
+
+        ctx.putImageData(resData, 0, 0);
+        showStatus(loadingStatus, 'Global Color Match complete.', 'success');
+        applyFillAndDisplay();
+      }
+
+      function runManualRemoval() {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const src = sourceData.data;
+
+        extractedCanvas.width = w;
+        extractedCanvas.height = h;
+        const ctx = extractedCanvas.getContext('2d');
+
+        if (!pickedColor) {
+          ctx.putImageData(sourceData, 0, 0);
+          showStatus(loadingStatus, 'Click or tap anywhere on the Original image to pick the background color to remove.', 'info');
+          applyFillAndDisplay();
+          return;
+        }
+
+        const tol = parseInt(sensitivity.value, 10);
+        const feather = 18;
+        const resData = ctx.createImageData(w, h);
+        const dst = resData.data;
+        const target = [pickedColor];
+
+        if (manualScope.value === 'connected') {
+          const total = w * h;
+          const visited = new Uint8Array(total);
+          const queue = new Int32Array(total);
+          let head = 0;
+          let tail = 0;
+          const startIdx = pickedColor.y * w + pickedColor.x;
+          visited[startIdx] = 1;
+          queue[tail++] = startIdx;
+
+          while (head < tail) {
+            const idx = queue[head++];
+            const x = idx % w;
+            const y = (idx - x) / w;
+
+            const neighbors = [];
+            if (x > 0) neighbors.push(idx - 1);
+            if (x < w - 1) neighbors.push(idx + 1);
+            if (y > 0) neighbors.push(idx - w);
+            if (y < h - 1) neighbors.push(idx + w);
+
+            for (let k = 0; k < neighbors.length; k++) {
+              const n = neighbors[k];
+              if (!visited[n]) {
+                const p = n * 4;
+                if (minPaletteDist(src[p], src[p + 1], src[p + 2], target) <= tol) {
+                  visited[n] = 1;
+                  queue[tail++] = n;
+                }
+              }
+            }
+          }
+
+          for (let idx = 0; idx < total; idx++) {
+            const p = idx * 4;
+            if (visited[idx]) {
+              dst[p] = dst[p + 1] = dst[p + 2] = dst[p + 3] = 0;
+            } else {
+              const x = idx % w;
+              const y = (idx - x) / w;
+              const isBoundary =
+                (x > 0 && visited[idx - 1]) ||
+                (x < w - 1 && visited[idx + 1]) ||
+                (y > 0 && visited[idx - w]) ||
+                (y < h - 1 && visited[idx + w]);
+
+              const pr = src[p], pg = src[p + 1], pb = src[p + 2], pa = src[p + 3];
+              if (isBoundary) {
+                const d = minPaletteDist(pr, pg, pb, target);
+                if (d <= tol + feather) {
+                  const alphaRatio = Math.max(0, Math.min(1, (d - tol) / feather));
+                  dst[p] = pr; dst[p + 1] = pg; dst[p + 2] = pb;
+                  dst[p + 3] = Math.round(pa * alphaRatio);
+                  continue;
+                }
+              }
+              dst[p] = pr; dst[p + 1] = pg; dst[p + 2] = pb; dst[p + 3] = pa;
+            }
+          }
+        } else {
+          for (let i = 0; i < src.length; i += 4) {
+            const pr = src[i], pg = src[i + 1], pb = src[i + 2], pa = src[i + 3];
+            const dist = minPaletteDist(pr, pg, pb, target);
+            if (dist <= tol) {
+              dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0;
+            } else if (dist <= tol + feather) {
+              const alphaRatio = (dist - tol) / feather;
+              dst[i] = pr; dst[i + 1] = pg; dst[i + 2] = pb;
+              dst[i + 3] = Math.round(pa * alphaRatio);
+            } else {
+              dst[i] = pr; dst[i + 1] = pg; dst[i + 2] = pb; dst[i + 3] = pa;
+            }
+          }
+        }
+
+        ctx.putImageData(resData, 0, 0);
+        const hexLabel = pickedHex.textContent;
+        showStatus(loadingStatus, `Removed ${manualScope.value === 'connected' ? 'connected' : 'global'} pixels matching ${hexLabel}.`, 'success');
+        applyFillAndDisplay();
+      }
+
+      function applyFillAndDisplay() {
+        if (!extractedCanvas.width || !extractedCanvas.height) return;
+        const w = extractedCanvas.width;
+        const h = extractedCanvas.height;
+        resultCanvas.width = w;
+        resultCanvas.height = h;
+        const ctx = resultCanvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        let fill = bgFillSelect.value;
+        if (fill === 'custom') fill = customColorPicker.value;
+
+        if (fill !== 'transparent') {
+          ctx.fillStyle = fill;
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.drawImage(extractedCanvas, 0, 0);
+
+        const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+        if (outputFormatWrapper) outputFormatWrapper.style.display = '';
+        downloadBtn.style.display = '';
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!currentFile || !resultCanvas.width) return;
+        const outputFormat = document.getElementById('outputFormat');
+        const mime = outputFormat ? outputFormat.value : 'image/png';
+        const ext = extFromMime(mime);
+
+        let canvasToExport = resultCanvas;
+        if (mime === 'image/jpeg' && bgFillSelect.value === 'transparent') {
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = resultCanvas.width;
+          tmpCanvas.height = resultCanvas.height;
+          const tmpCtx = tmpCanvas.getContext('2d');
+          tmpCtx.fillStyle = '#FFFFFF';
+          tmpCtx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          tmpCtx.drawImage(resultCanvas, 0, 0);
+          canvasToExport = tmpCanvas;
+        }
+
+        const blob = await exportCanvasBlob(canvasToExport, mime, 0.95);
+        downloadBlob(blob, `${getFileNameWithoutExt(currentFile.name)}-no-bg.${ext}`);
+      });
+    });
+  </script>
+</body>
+</html>

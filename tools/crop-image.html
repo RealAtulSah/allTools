@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Image Cropper | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Crop images with a draggable selection box and preset aspect ratios (Free, 1:1, 4:3, 16:9). Free, processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .crop-container { position: relative; display: inline-block; max-width: 100%; cursor: crosshair; user-select: none; margin-bottom: 1rem; overflow: hidden; touch-action: none; }
+    .crop-container img { display: block; max-width: 100%; max-height: 500px; pointer-events: none; }
+    .crop-overlay { position: absolute; border: 2px dashed #2563EB; background: rgba(37,99,235,0.1); cursor: move; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); touch-action: none; }
+    .crop-handle { position: absolute; width: 16px; height: 16px; background: #2563EB; border: 2px solid #FFFFFF; border-radius: 2px; touch-action: none; }
+    .crop-handle.tl { top: -8px; left: -8px; cursor: nw-resize; }
+    .crop-handle.tr { top: -8px; right: -8px; cursor: ne-resize; }
+    .crop-handle.bl { bottom: -8px; left: -8px; cursor: sw-resize; }
+    .crop-handle.br { bottom: -8px; right: -8px; cursor: se-resize; }
+    @media (pointer: coarse) {
+      .crop-handle { width: 22px; height: 22px; }
+      .crop-handle.tl { top: -11px; left: -11px; }
+      .crop-handle.tr { top: -11px; right: -11px; }
+      .crop-handle.bl { bottom: -11px; left: -11px; }
+      .crop-handle.br { bottom: -11px; right: -11px; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Image Cropper</h1>
+    <p class="tool-description">Crop an image using a draggable, resizable selection box with optional aspect ratio presets.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"></path><path d="M18 22V8a2 2 0 0 0-2-2H2"></path></svg></span>
+      <p>Drag &amp; drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP, GIF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Aspect Ratio</label>
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline btn-small active" data-ratio="free" aria-pressed="true">Free</button>
+          <button type="button" class="btn btn-outline btn-small" data-ratio="1:1" aria-pressed="false">1:1</button>
+          <button type="button" class="btn btn-outline btn-small" data-ratio="4:3" aria-pressed="false">4:3</button>
+          <button type="button" class="btn btn-outline btn-small" data-ratio="16:9" aria-pressed="false">16:9</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <label>Selection</label>
+        <span id="cropDims">-</span>
+      </div>
+    </div>
+
+    <div id="cropArea" style="display:none; text-align:center;">
+      <div class="crop-container" id="cropContainer">
+        <img id="cropImage" alt="Image to crop">
+        <div class="crop-overlay" id="cropOverlay">
+          <div class="crop-handle tl" data-handle="tl"></div>
+          <div class="crop-handle tr" data-handle="tr"></div>
+          <div class="crop-handle bl" data-handle="bl"></div>
+          <div class="crop-handle br" data-handle="br"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-header">Cropped Preview</div>
+      <div class="preview-single">
+        <div class="preview-panel-content"><canvas id="cropPreview"></canvas></div>
+      </div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="original" selected>Original Format</option>
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Cropped Image</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Image Cropper</h2>
+      <ol>
+        <li>Upload an image file.</li>
+        <li>Drag the blue selection frame to choose the crop area. Drag corners to resize.</li>
+        <li>Optionally pick a preset aspect ratio (1:1, 4:3, 16:9).</li>
+        <li>Preview the cropped result and click "Download" to save.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Image Cropper');
+      renderRelatedTools('crop-image', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const cropArea = document.getElementById('cropArea');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const outputFormat = document.getElementById('outputFormat');
+      const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+      const cropImage = document.getElementById('cropImage');
+      const cropOverlay = document.getElementById('cropOverlay');
+      const cropContainer = document.getElementById('cropContainer');
+      const cropPreview = document.getElementById('cropPreview');
+      const cropDims = document.getElementById('cropDims');
+
+      let currentFile = null;
+      let currentImg = null;
+      let scaleX = 1, scaleY = 1;
+      let crop = { x: 20, y: 20, w: 200, h: 150 };
+      let fixedRatio = null;
+      let dragging = null; // 'move' | 'tl' | 'tr' | 'bl' | 'br'
+      let activePointerId = null;
+      let dragStart = { x: 0, y: 0, crop: {} };
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+
+        const origExt = getFileExtension(file.name);
+        const origMime = mimeFromExt(origExt);
+        const origOpt = outputFormat.querySelector('option[value="original"]');
+        if (origOpt) {
+          origOpt.textContent = origMime === 'image/gif'
+            ? 'Original Format (GIF -> PNG)'
+            : `Original Format (${origExt.toUpperCase()})`;
+        }
+        outputFormat.value = 'original';
+
+        cropImage.onload = () => {
+          const dispW = cropImage.clientWidth;
+          const dispH = cropImage.clientHeight;
+          scaleX = currentImg.naturalWidth / dispW;
+          scaleY = currentImg.naturalHeight / dispH;
+          const padX = Math.min(20, Math.floor(dispW * 0.1));
+          const padY = Math.min(20, Math.floor(dispH * 0.1));
+          crop = {
+            x: padX,
+            y: padY,
+            w: Math.max(20, Math.min(dispW - padX * 2, 300)),
+            h: Math.max(20, Math.min(dispH - padY * 2, 225))
+          };
+          if (fixedRatio) applyRatio();
+          updateOverlay();
+          updatePreview();
+        };
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        cropArea.style.display = '';
+        previewArea.style.display = '';
+        outputFormatWrapper.style.display = '';
+        downloadBtn.style.display = '';
+        cropImage.src = currentImg.src;
+      }
+
+      // Ratio buttons
+      document.querySelectorAll('[data-ratio]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-ratio]').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-pressed', 'true');
+          const r = btn.dataset.ratio;
+          if (r === 'free') { fixedRatio = null; }
+          else {
+            const [a, b2] = r.split(':').map(Number);
+            fixedRatio = a / b2;
+          }
+          if (fixedRatio) applyRatio();
+          updateOverlay();
+          updatePreview();
+        });
+      });
+
+      function applyRatio() {
+        if (!fixedRatio) return;
+        crop.h = Math.round(crop.w / fixedRatio);
+        const maxH = cropImage.clientHeight - crop.y;
+        if (crop.h > maxH) {
+          crop.h = maxH;
+          crop.w = Math.round(crop.h * fixedRatio);
+        }
+      }
+
+      function clampCrop() {
+        const maxW = cropImage.clientWidth;
+        const maxH = cropImage.clientHeight;
+        if (!maxW || !maxH) return;
+        crop.w = Math.max(20, Math.min(crop.w, maxW));
+        crop.h = Math.max(20, Math.min(crop.h, maxH));
+        crop.x = Math.max(0, Math.min(crop.x, maxW - crop.w));
+        crop.y = Math.max(0, Math.min(crop.y, maxH - crop.h));
+      }
+
+      function updateOverlay() {
+        clampCrop();
+        cropOverlay.style.left = crop.x + 'px';
+        cropOverlay.style.top = crop.y + 'px';
+        cropOverlay.style.width = crop.w + 'px';
+        cropOverlay.style.height = crop.h + 'px';
+        const realW = Math.round(crop.w * scaleX);
+        const realH = Math.round(crop.h * scaleY);
+        cropDims.textContent = `${realW} × ${realH} px`;
+      }
+
+      function updatePreview() {
+        if (!currentImg || !cropImage.clientWidth) return;
+        const sx = Math.max(0, Math.round(crop.x * scaleX));
+        const sy = Math.max(0, Math.round(crop.y * scaleY));
+        const sw = Math.max(1, Math.round(crop.w * scaleX));
+        const sh = Math.max(1, Math.round(crop.h * scaleY));
+        cropPreview.width = sw;
+        cropPreview.height = sh;
+        const ctx = cropPreview.getContext('2d');
+        ctx.drawImage(currentImg, sx, sy, sw, sh, 0, 0, sw, sh);
+      }
+
+      // Pointer drag logic (mouse + touch + pen)
+      cropOverlay.addEventListener('pointerdown', startDrag);
+
+      function startDrag(e) {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        const handleEl = e.target.closest ? e.target.closest('[data-handle]') : null;
+        dragging = (handleEl && handleEl.dataset.handle) || 'move';
+        activePointerId = e.pointerId;
+        if (cropOverlay.setPointerCapture && e.pointerId !== undefined) {
+          try { cropOverlay.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        const pt = getPoint(e);
+        dragStart = { x: pt.x, y: pt.y, crop: { ...crop } };
+        document.addEventListener('pointermove', onDrag);
+        document.addEventListener('pointerup', endDrag);
+        document.addEventListener('pointercancel', endDrag);
+      }
+
+      function onDrag(e) {
+        if (!dragging) return;
+        if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        const pt = getPoint(e);
+        const dx = pt.x - dragStart.x;
+        const dy = pt.y - dragStart.y;
+        const s = dragStart.crop;
+        const maxW = cropImage.clientWidth;
+        const maxH = cropImage.clientHeight;
+        const right = s.x + s.w;
+        const bottom = s.y + s.h;
+        const minW = fixedRatio ? Math.max(20, Math.round(20 * fixedRatio)) : 20;
+        const minH = fixedRatio ? Math.max(20, Math.round(minW / fixedRatio)) : 20;
+
+        if (dragging === 'move') {
+          crop.x = Math.max(0, Math.min(s.x + dx, maxW - s.w));
+          crop.y = Math.max(0, Math.min(s.y + dy, maxH - s.h));
+          crop.w = s.w;
+          crop.h = s.h;
+        } else if (dragging === 'br') {
+          let w = Math.max(minW, Math.min(s.w + dx, maxW - s.x));
+          let h = fixedRatio ? w / fixedRatio : Math.max(minH, Math.min(s.h + dy, maxH - s.y));
+          if (fixedRatio && s.y + h > maxH) {
+            h = maxH - s.y;
+            w = h * fixedRatio;
+          }
+          crop.x = s.x;
+          crop.y = s.y;
+          crop.w = w;
+          crop.h = h;
+        } else if (dragging === 'bl') {
+          let w = Math.max(minW, Math.min(s.w - dx, right));
+          let h = fixedRatio ? w / fixedRatio : Math.max(minH, Math.min(s.h + dy, maxH - s.y));
+          if (fixedRatio && s.y + h > maxH) {
+            h = maxH - s.y;
+            w = h * fixedRatio;
+          }
+          crop.x = right - w;
+          crop.y = s.y;
+          crop.w = w;
+          crop.h = h;
+        } else if (dragging === 'tr') {
+          let w = Math.max(minW, Math.min(s.w + dx, maxW - s.x));
+          let h = fixedRatio ? w / fixedRatio : Math.max(minH, Math.min(s.h - dy, bottom));
+          if (fixedRatio && bottom - h < 0) {
+            h = bottom;
+            w = h * fixedRatio;
+          }
+          crop.x = s.x;
+          crop.y = bottom - h;
+          crop.w = w;
+          crop.h = h;
+        } else if (dragging === 'tl') {
+          let w = Math.max(minW, Math.min(s.w - dx, right));
+          let h = fixedRatio ? w / fixedRatio : Math.max(minH, Math.min(s.h - dy, bottom));
+          if (fixedRatio && bottom - h < 0) {
+            h = bottom;
+            w = h * fixedRatio;
+          }
+          crop.x = right - w;
+          crop.y = bottom - h;
+          crop.w = w;
+          crop.h = h;
+        }
+        updateOverlay();
+        updatePreview();
+      }
+
+      function endDrag(e) {
+        if (!dragging) return;
+        if (cropOverlay.releasePointerCapture && activePointerId !== null) {
+          try { cropOverlay.releasePointerCapture(activePointerId); } catch (_) {}
+        }
+        dragging = null;
+        activePointerId = null;
+        document.removeEventListener('pointermove', onDrag);
+        document.removeEventListener('pointerup', endDrag);
+        document.removeEventListener('pointercancel', endDrag);
+      }
+
+      function getPoint(e) {
+        const rect = cropContainer.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!currentImg) return;
+        const origExt = getFileExtension(currentFile.name);
+        const origMime = mimeFromExt(origExt);
+        const requestedMime = outputFormat.value === 'original' ? origMime : outputFormat.value;
+        const mime = requestedMime === 'image/gif' ? 'image/png' : requestedMime;
+
+        let canvasToExport = cropPreview;
+        if (mime === 'image/jpeg' || mime === 'image/bmp') {
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = cropPreview.width;
+          tmpCanvas.height = cropPreview.height;
+          const tmpCtx = tmpCanvas.getContext('2d');
+          tmpCtx.fillStyle = '#FFFFFF';
+          tmpCtx.fillRect(0, 0, tmpCanvas.width, tmpCanvas.height);
+          tmpCtx.drawImage(cropPreview, 0, 0);
+          canvasToExport = tmpCanvas;
+        }
+
+        const blob = await exportCanvasBlob(canvasToExport, mime, 0.92);
+        const actualMime = mime === 'image/bmp' ? 'image/bmp' : (blob.type || mime);
+        const ext = extFromMime(actualMime);
+        downloadBlob(blob, `${getFileNameWithoutExt(currentFile.name)}-cropped.${ext}`);
+      });
+    });
+  </script>
+</body>
+</html>

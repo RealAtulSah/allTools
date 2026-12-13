@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF Merger | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Combine multiple PDF files into one, in any order. Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF Merger</h1>
+    <p class="tool-description">Combine multiple PDF files into a single PDF, in user-defined order.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg></span>
+      <p>Drag &amp; drop PDF files here, or</p>
+      <button type="button" class="btn btn-primary">Choose Files</button>
+      <input type="file" id="fileInput" accept="application/pdf" multiple>
+      <p class="upload-hint">Accepts: PDF | Multiple files required</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Files</label>
+        <span id="fileCount">0 files</span>
+      </div>
+      <p class="help-text">Drag to reorder, click Remove (&times;) to remove a file:</p>
+      <ul class="file-list" id="fileList"></ul>
+      <button type="button" class="btn btn-outline btn-small" id="addMoreBtn">+ Add More PDFs</button>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Merged PDF</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF Merger</h2>
+      <ol>
+        <li>Upload two or more PDF files.</li>
+        <li>Drag to reorder them in the list. Click Remove to remove any file.</li>
+        <li>Click "Download Merged PDF" to combine them into one file.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF Merger');
+      renderRelatedTools('merge-pdf', 'PDF');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const fileList = document.getElementById('fileList');
+      const fileCount = document.getElementById('fileCount');
+      const statusBar = document.getElementById('statusBar');
+      const addMoreBtn = document.getElementById('addMoreBtn');
+
+      let pdfFiles = [];
+
+      initUploadZone(uploadZone, fileInput, handleFiles, { multiple: true });
+      initDragReorder(fileList, '.file-list-item', onReorder);
+
+      addMoreBtn.addEventListener('click', () => {
+        fileInput.click();
+      });
+
+      fileList.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('.file-remove');
+        if (!removeBtn) return;
+        const item = removeBtn.closest('.file-list-item');
+        if (!item) return;
+        const idx = parseInt(item.dataset.index, 10);
+        if (!Number.isNaN(idx)) {
+          removeFile(idx);
+        }
+      });
+
+      function handleFiles(files) {
+        const newFiles = Array.isArray(files) ? files : [files];
+        let added = 0;
+        for (const f of newFiles) {
+          if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) {
+            pdfFiles.push(f);
+            added++;
+          }
+        }
+        if (pdfFiles.length === 0) {
+          showStatus(statusBar, 'Please select valid PDF files.', 'error');
+          return;
+        }
+        if (added > 0) {
+          statusBar.style.display = 'none';
+        }
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        downloadBtn.style.display = '';
+        renderList();
+      }
+
+      function renderList() {
+        fileCount.textContent = `${pdfFiles.length} file${pdfFiles.length !== 1 ? 's' : ''}`;
+        fileList.innerHTML = pdfFiles.map((f, i) => `
+          <li class="file-list-item" draggable="true" data-index="${i}">
+            <span class="drag-handle" aria-hidden="true"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></span>
+            <span class="file-name">${escapeHtml(f.name)}</span>
+            <span class="file-size">${formatFileSize(f.size)}</span>
+            <button type="button" class="file-remove" title="Remove" aria-label="Remove ${escapeHtml(f.name)}">&times;</button>
+          </li>
+        `).join('');
+      }
+
+      function removeFile(idx) {
+        pdfFiles.splice(idx, 1);
+        renderList();
+        if (pdfFiles.length === 0) {
+          uploadZone.style.display = '';
+          toolControls.style.display = 'none';
+          downloadBtn.style.display = 'none';
+          statusBar.style.display = 'none';
+        }
+      }
+
+      function onReorder() {
+        const items = fileList.querySelectorAll('.file-list-item');
+        const newOrder = [];
+        items.forEach(el => newOrder.push(pdfFiles[parseInt(el.dataset.index, 10)]));
+        pdfFiles = newOrder;
+        renderList();
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (pdfFiles.length < 2) {
+          showStatus(statusBar, 'Please add at least 2 PDF files to merge.', 'error');
+          return;
+        }
+
+        downloadBtn.textContent = 'Merging...';
+        downloadBtn.disabled = true;
+        statusBar.style.display = 'none';
+
+        try {
+          const { PDFDocument } = PDFLib;
+          const mergedPdf = await PDFDocument.create();
+          let totalPages = 0;
+
+          for (const file of pdfFiles) {
+            const bytes = await file.arrayBuffer();
+            const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true });
+            const pages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+            pages.forEach(page => mergedPdf.addPage(page));
+            totalPages += pdf.getPageCount();
+          }
+
+          const mergedBytes = await mergedPdf.save();
+          const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+
+          showStatus(statusBar, `${pdfFiles.length} files merged into 1 file (${totalPages} pages total).`, 'success');
+          downloadBlob(blob, 'merged.pdf');
+        } catch (err) {
+          showStatus(statusBar, 'Error merging PDFs: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download Merged PDF';
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF Page Deleter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Remove unwanted pages from a PDF document. Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF Page Deleter</h1>
+    <p class="tool-description">Remove one or more pages from a PDF document.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></span>
+      <p>Drag &amp; drop your PDF here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="application/pdf">
+      <p class="upload-hint">Accepts: PDF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Click pages to mark for deletion (red = will be removed):</label>
+      </div>
+      <div id="statusBar" class="status-bar"></div>
+    </div>
+
+    <div class="thumbnail-grid" id="thumbGrid" style="display:none"></div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download PDF (Pages Removed)</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF Page Deleter</h2>
+      <ol>
+        <li>Upload a PDF file.</li>
+        <li>Click on page thumbnails to mark them for deletion (they turn red).</li>
+        <li>Click again to unmark a page.</li>
+        <li>Click "Download PDF (Pages Removed)" to save the PDF without the deleted pages.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF Page Deleter');
+      renderRelatedTools('delete-pdf-pages', 'PDF');
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const thumbGrid = document.getElementById('thumbGrid');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const statusBar = document.getElementById('statusBar');
+
+      let currentFile = null;
+      let pdfBytes = null;
+      let totalPages = 0;
+      let deletedPages = new Set();
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        try {
+          currentFile = file;
+          pdfBytes = await file.arrayBuffer();
+          deletedPages.clear();
+
+          const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(pdfBytes).slice() }).promise;
+          totalPages = pdf.numPages;
+
+          thumbGrid.innerHTML = '';
+          for (let i = 1; i <= totalPages; i++) {
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 0.3 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+            const div = document.createElement('div');
+            div.className = 'thumbnail-item';
+            div.dataset.page = String(i);
+            div.tabIndex = 0;
+            div.setAttribute('role', 'button');
+            div.setAttribute('aria-pressed', 'false');
+            div.setAttribute('aria-label', `Mark page ${i} for deletion`);
+            div.innerHTML = `
+              <div class="thumb-badge">${i}</div>
+              <div class="thumb-label">Page ${i}</div>
+            `;
+            div.prepend(canvas);
+            div.addEventListener('click', () => toggleDelete(div, i));
+            div.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleDelete(div, i);
+              }
+            });
+            thumbGrid.appendChild(div);
+          }
+
+          uploadZone.style.display = 'none';
+          toolControls.style.display = '';
+          thumbGrid.style.display = '';
+          downloadBtn.style.display = '';
+          updateStatus();
+        } catch (err) {
+          toolControls.style.display = '';
+          showStatus(statusBar, 'Error loading PDF: ' + err.message, 'error');
+        }
+      }
+
+      function toggleDelete(div, pageNum) {
+        if (deletedPages.has(pageNum)) {
+          deletedPages.delete(pageNum);
+          div.style.opacity = '';
+          div.style.border = '';
+          div.querySelector('canvas').style.filter = '';
+          div.setAttribute('aria-pressed', 'false');
+        } else {
+          if (deletedPages.size >= totalPages - 1) {
+            showStatus(statusBar, 'You must keep at least one page.', 'error');
+            return;
+          }
+          deletedPages.add(pageNum);
+          div.style.opacity = '0.4';
+          div.style.border = '3px solid #EF4444';
+          div.querySelector('canvas').style.filter = 'grayscale(1)';
+          div.setAttribute('aria-pressed', 'true');
+        }
+        updateStatus();
+      }
+
+      function updateStatus() {
+        const remaining = totalPages - deletedPages.size;
+        const msg = deletedPages.size > 0
+          ? `${totalPages} pages -> ${remaining} page${remaining !== 1 ? 's' : ''} (removing ${deletedPages.size})`
+          : `${totalPages} pages - click pages to mark for deletion`;
+        showStatus(statusBar, msg, 'info');
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (deletedPages.size === 0) {
+          showStatus(statusBar, 'No pages selected for deletion.', 'error');
+          return;
+        }
+
+        downloadBtn.textContent = 'Processing...';
+        downloadBtn.disabled = true;
+
+        try {
+          const { PDFDocument } = PDFLib;
+          const sourcePdf = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+          const newPdf = await PDFDocument.create();
+
+          const keepIndices = [];
+          for (let i = 0; i < totalPages; i++) {
+            if (!deletedPages.has(i + 1)) keepIndices.push(i);
+          }
+
+          const pages = await newPdf.copyPages(sourcePdf, keepIndices);
+          pages.forEach(p => newPdf.addPage(p));
+
+          const newBytes = await newPdf.save();
+          downloadBlob(new Blob([newBytes], { type: 'application/pdf' }), `${getFileNameWithoutExt(currentFile.name)}-edited.pdf`);
+          showStatus(statusBar, `Removed ${deletedPages.size} page${deletedPages.size !== 1 ? 's' : ''}; downloaded PDF with ${keepIndices.length} remaining page${keepIndices.length !== 1 ? 's' : ''}.`, 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Error removing pages: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download PDF (Pages Removed)';
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

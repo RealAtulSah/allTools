@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Filter & Adjustment Tool - Free Online Tool | PixelPress</title>
+  <meta name="description" content="Apply grayscale, sepia, invert filters and adjust brightness, contrast, saturation on images. Free, no upload.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Filter & Adjustment Tool</h1>
+    <p class="tool-description">Apply grayscale, sepia, invert, and adjustable brightness/contrast/saturation to an image.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"></path></svg></span>
+      <p>Drag & drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Filters</label>
+        <div class="btn-group" id="filterBtns">
+          <button type="button" class="btn btn-outline btn-small active" id="filterNone" aria-pressed="true">None</button>
+          <button type="button" class="btn btn-outline btn-small" id="filterGray" aria-pressed="false">Grayscale</button>
+          <button type="button" class="btn btn-outline btn-small" id="filterSepia" aria-pressed="false">Sepia</button>
+          <button type="button" class="btn btn-outline btn-small" id="filterInvert" aria-pressed="false">Invert</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <label for="brightness">Brightness</label>
+        <input type="range" id="brightness" min="-100" max="100" value="0">
+        <span class="value-display" id="brightVal">0</span>
+      </div>
+      <div class="control-row">
+        <label for="contrast">Contrast</label>
+        <input type="range" id="contrast" min="-100" max="100" value="0">
+        <span class="value-display" id="contrastVal">0</span>
+      </div>
+      <div class="control-row">
+        <label for="saturation">Saturation</label>
+        <input type="range" id="saturation" min="-100" max="100" value="0">
+        <span class="value-display" id="satVal">0</span>
+      </div>
+      <div class="control-row">
+        <button type="button" class="btn btn-outline btn-small" id="resetFilters">Reset All</button>
+      </div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Original</span></div>
+          <div class="preview-panel-content"><img id="originalPreview" alt="Original"></div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Adjusted</span></div>
+          <div class="preview-panel-content"><canvas id="resultCanvas"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="original" selected>Original Format</option>
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+        <option value="image/bmp">BMP (.bmp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Adjusted Image</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Filter & Adjustment Tool</h2>
+      <ol>
+        <li>Upload an image.</li>
+        <li>Click a filter button (Grayscale, Sepia, Invert) or adjust the sliders for brightness, contrast, and saturation.</li>
+        <li>Preview the result live and click "Download" to save.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Filter & Adjustment Tool');
+      renderRelatedTools('image-filters', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const outputFormat = document.getElementById('outputFormat');
+      const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+      const originalPreview = document.getElementById('originalPreview');
+      const resultCanvas = document.getElementById('resultCanvas');
+      const brightness = document.getElementById('brightness');
+      const contrast = document.getElementById('contrast');
+      const saturation = document.getElementById('saturation');
+      const brightVal = document.getElementById('brightVal');
+      const contrastVal = document.getElementById('contrastVal');
+      const satVal = document.getElementById('satVal');
+
+      let currentFile = null;
+      let currentImg = null;
+      let activeFilter = 'none';
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+
+        const origExt = getFileExtension(file.name);
+        const origOpt = outputFormat.querySelector('option[value="original"]');
+        if (origOpt) {
+          origOpt.textContent = `Original Format (${origExt.toUpperCase()})`;
+        }
+        outputFormat.value = 'original';
+
+        originalPreview.src = currentImg.src;
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        previewArea.style.display = '';
+        outputFormatWrapper.style.display = '';
+        downloadBtn.style.display = '';
+        render();
+      }
+
+      const filterBtns = [
+        { el: document.getElementById('filterNone'), key: 'none' },
+        { el: document.getElementById('filterGray'), key: 'grayscale' },
+        { el: document.getElementById('filterSepia'), key: 'sepia' },
+        { el: document.getElementById('filterInvert'), key: 'invert' },
+      ];
+
+      function setActiveFilter(key) {
+        activeFilter = key;
+        filterBtns.forEach(({ el, key: k }) => {
+          const isActive = k === key;
+          el.classList.toggle('active', isActive);
+          el.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+        render();
+      }
+
+      filterBtns.forEach(({ el, key }) => {
+        el.addEventListener('click', () => setActiveFilter(key));
+      });
+
+      brightness.addEventListener('input', () => { brightVal.textContent = brightness.value; render(); });
+      contrast.addEventListener('input', () => { contrastVal.textContent = contrast.value; render(); });
+      saturation.addEventListener('input', () => { satVal.textContent = saturation.value; render(); });
+
+      document.getElementById('resetFilters').addEventListener('click', () => {
+        brightness.value = 0; brightVal.textContent = '0';
+        contrast.value = 0; contrastVal.textContent = '0';
+        saturation.value = 0; satVal.textContent = '0';
+        setActiveFilter('none');
+      });
+
+      function render() {
+        if (!currentImg) return;
+        const w = currentImg.naturalWidth;
+        const h = currentImg.naturalHeight;
+        resultCanvas.width = w;
+        resultCanvas.height = h;
+        const ctx = resultCanvas.getContext('2d');
+
+        // Build CSS filter string
+        let filters = [];
+        const b = parseInt(brightness.value);
+        const c = parseInt(contrast.value);
+        const s = parseInt(saturation.value);
+        filters.push(`brightness(${100 + b}%)`);
+        filters.push(`contrast(${100 + c}%)`);
+        filters.push(`saturate(${100 + s}%)`);
+
+        if (activeFilter === 'grayscale') filters.push('grayscale(100%)');
+        else if (activeFilter === 'sepia') filters.push('sepia(100%)');
+        else if (activeFilter === 'invert') filters.push('invert(100%)');
+
+        ctx.filter = filters.join(' ');
+        ctx.drawImage(currentImg, 0, 0);
+        ctx.filter = 'none';
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!currentImg) return;
+        const origExt = getFileExtension(currentFile.name);
+        const origMime = mimeFromExt(origExt);
+        const mime = outputFormat.value === 'original' ? origMime : outputFormat.value;
+        const ext = extFromMime(mime);
+
+        let canvasToExport = resultCanvas;
+        if (mime === 'image/jpeg') {
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = resultCanvas.width;
+          tmpCanvas.height = resultCanvas.height;
+          const tmpCtx = tmpCanvas.getContext('2d');
+          tmpCtx.fillStyle = '#FFFFFF';
+          tmpCtx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          tmpCtx.drawImage(resultCanvas, 0, 0);
+          canvasToExport = tmpCanvas;
+        }
+
+        const blob = await exportCanvasBlob(canvasToExport, mime, 0.92);
+        downloadBlob(blob, `${getFileNameWithoutExt(currentFile.name)}-adjusted.${ext}`);
+      });
+    });
+  </script>
+</body>
+</html>

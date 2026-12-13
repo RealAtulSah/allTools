@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Markdown to HTML Converter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Convert Markdown text to HTML with a live preview. Copy HTML source or download as .html file. Free.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js" integrity="sha384-H+hy9ULve6xfxRkWIh/YOtvDdpXgV2fmAGQkIDTxIgZwNoaoBal14Di2YTMR6MzR" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Markdown to HTML Converter</h1>
+    <p class="tool-description">Type or paste Markdown in the left pane and view the sanitized HTML preview live on the right.</p>
+
+    <div class="editor-panes">
+      <div class="editor-pane">
+        <label for="mdInput" class="editor-pane-label">Markdown Input</label>
+        <textarea id="mdInput" placeholder="# Hello World&#10;&#10;This is **bold** and this is *italic*.&#10;&#10;- List item 1&#10;- List item 2&#10;&#10;[Link](https://example.com)"></textarea>
+      </div>
+      <div class="editor-pane">
+        <div class="editor-pane-label">HTML Preview</div>
+        <div class="preview-output" id="htmlPreview"></div>
+      </div>
+    </div>
+
+    <div class="btn-group" style="justify-content:center">
+      <button type="button" class="btn btn-primary" id="copyHtmlBtn">Copy HTML Source</button>
+      <button type="button" class="btn btn-secondary" id="downloadBtn">Download .html</button>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none;margin-top:1rem"></div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Markdown to HTML Converter</h2>
+      <ol>
+        <li>Type or paste Markdown in the left pane.</li>
+        <li>The sanitized HTML preview updates live on the right.</li>
+        <li>Click "Copy HTML Source" to copy the clean HTML markup, or "Download .html" to save as a file.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'Markdown to HTML');
+      renderRelatedTools('markdown-to-html', 'Converter');
+
+      const mdInput = document.getElementById('mdInput');
+      const htmlPreview = document.getElementById('htmlPreview');
+      const statusBar = document.getElementById('statusBar');
+
+      let htmlSource = '';
+
+      function setEmptyPreview() {
+        const placeholder = document.createElement('span');
+        placeholder.style.color = '#9CA3AF';
+        placeholder.textContent = 'HTML preview will appear here...';
+        htmlPreview.replaceChildren(placeholder);
+      }
+
+      setEmptyPreview();
+
+      mdInput.addEventListener('input', convert);
+
+      function convert() {
+        const md = mdInput.value;
+        if (!md.trim()) {
+          setEmptyPreview();
+          htmlSource = '';
+          showStatus(statusBar, '');
+          return;
+        }
+        if (typeof marked === 'undefined' || typeof DOMPurify === 'undefined') {
+          htmlSource = '';
+          showStatus(statusBar, 'Markdown parser or sanitizer failed to load.', 'error');
+          return;
+        }
+        try {
+          const rawHtml = marked.parse(md);
+          htmlSource = DOMPurify.sanitize(rawHtml);
+          htmlPreview.innerHTML = htmlSource;
+          showStatus(statusBar, '');
+        } catch (e) {
+          htmlPreview.textContent = 'Error parsing Markdown: ' + e.message;
+          htmlSource = '';
+          showStatus(statusBar, 'Error parsing Markdown: ' + e.message, 'error');
+        }
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (!ok) throw new Error('Clipboard copy failed');
+      }
+
+      document.getElementById('copyHtmlBtn').addEventListener('click', async () => {
+        if (!htmlSource) {
+          showStatus(statusBar, 'Enter Markdown first before copying.', 'error');
+          return;
+        }
+        try {
+          await copyText(htmlSource);
+          showStatus(statusBar, 'HTML source copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard. Please select and copy manually.', 'error');
+        }
+      });
+
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        if (!htmlSource) {
+          showStatus(statusBar, 'Enter Markdown first before downloading.', 'error');
+          return;
+        }
+        const safeBody = DOMPurify.sanitize(htmlSource);
+        const fullHtml = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<meta name="referrer" content="no-referrer">\n<title>Converted Document</title>\n</head>\n<body>\n${safeBody}\n</body>\n</html>`;
+        const blob = new Blob([fullHtml], { type: 'text/html' });
+        downloadBlob(blob, 'converted.html');
+        showStatus(statusBar, 'Downloaded converted.html.', 'success');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>URL Encoder/Decoder | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Encode or decode URLs and URI components, and inspect URL query parameters. Live output as you type. Free.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>URL Encoder/Decoder</h1>
+    <p class="tool-description">Encode or decode URLs and URI components with live output as you type.</p>
+
+    <div class="tabs" id="modeTabs">
+      <button type="button" class="tab active" data-tab="encodeTab">Encode</button>
+      <button type="button" class="tab" data-tab="decodeTab">Decode</button>
+    </div>
+
+    <div class="tab-content active" id="encodeTab">
+      <div class="editor-panes">
+        <div class="editor-pane">
+          <label for="encodeInput" class="editor-pane-label">Plain Text / URL</label>
+          <textarea id="encodeInput" placeholder="Type text or URL to encode..."></textarea>
+        </div>
+        <div class="editor-pane">
+          <label for="encodeOutput" class="editor-pane-label">Encoded Output</label>
+          <textarea id="encodeOutput" readonly placeholder="Encoded output..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="decodeTab">
+      <div class="editor-panes">
+        <div class="editor-pane">
+          <label for="decodeInput" class="editor-pane-label">Encoded Input</label>
+          <textarea id="decodeInput" placeholder="Paste encoded URL here..."></textarea>
+        </div>
+        <div class="editor-pane">
+          <label for="decodeOutput" class="editor-pane-label">Decoded Output</label>
+          <textarea id="decodeOutput" readonly placeholder="Decoded output..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="queryParamsSection" class="tool-controls" style="display:none;margin-top:1rem">
+      <div class="control-group-label" style="margin-bottom:0.5rem">Parsed Query Parameters</div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:0.9rem">
+          <thead>
+            <tr style="border-bottom:1px solid #E5E7EB;text-align:left">
+              <th style="padding:0.45rem 0.5rem">Key</th>
+              <th style="padding:0.45rem 0.5rem">Value</th>
+            </tr>
+          </thead>
+          <tbody id="queryParamsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none;margin-top:1rem"></div>
+
+    <div class="btn-group" style="justify-content:center;margin-top:1rem">
+      <button type="button" class="btn btn-primary" id="copyBtn">Copy Result</button>
+    </div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use URL Encoder/Decoder</h2>
+      <ol>
+        <li>Switch between Encode and Decode tabs.</li>
+        <li>Type or paste your input and the output updates live.</li>
+        <li>When a URL or query string contains parameters, the parsed key-value pairs appear below.</li>
+        <li>Click "Copy Result" to copy the output.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'URL Encoder/Decoder');
+      renderRelatedTools('url-encoder-decoder', 'Converter');
+      initTabs(document.getElementById('modeTabs'));
+
+      const encodeInput = document.getElementById('encodeInput');
+      const encodeOutput = document.getElementById('encodeOutput');
+      const decodeInput = document.getElementById('decodeInput');
+      const decodeOutput = document.getElementById('decodeOutput');
+      const statusBar = document.getElementById('statusBar');
+      const queryParamsSection = document.getElementById('queryParamsSection');
+      const queryParamsBody = document.getElementById('queryParamsBody');
+
+      function updateQueryParamsPreview(rawText) {
+        const trimmed = (rawText || '').trim();
+        let searchStr = '';
+        if (!trimmed) {
+          queryParamsSection.style.display = 'none';
+          queryParamsBody.replaceChildren();
+          return;
+        }
+        try {
+          if (/^https?:\/\//i.test(trimmed)) {
+            searchStr = new URL(trimmed).search;
+          } else if (trimmed.includes('?')) {
+            searchStr = trimmed.slice(trimmed.indexOf('?'));
+          } else if (trimmed.includes('=')) {
+            searchStr = trimmed;
+          }
+        } catch (err) {
+          searchStr = '';
+        }
+
+        if (!searchStr) {
+          queryParamsSection.style.display = 'none';
+          queryParamsBody.replaceChildren();
+          return;
+        }
+
+        const params = new URLSearchParams(searchStr);
+        const entries = Array.from(params.entries());
+        if (entries.length === 0) {
+          queryParamsSection.style.display = 'none';
+          queryParamsBody.replaceChildren();
+          return;
+        }
+
+        const rows = entries.map(([key, val]) => {
+          const tr = document.createElement('tr');
+          tr.style.borderBottom = '1px solid #F1F5F9';
+          const tdKey = document.createElement('td');
+          tdKey.style.padding = '0.45rem 0.5rem';
+          tdKey.style.fontFamily = 'monospace';
+          tdKey.style.overflowWrap = 'anywhere';
+          tdKey.textContent = key;
+
+          const tdVal = document.createElement('td');
+          tdVal.style.padding = '0.45rem 0.5rem';
+          tdVal.style.fontFamily = 'monospace';
+          tdVal.style.overflowWrap = 'anywhere';
+          tdVal.textContent = val;
+
+          tr.append(tdKey, tdVal);
+          return tr;
+        });
+
+        queryParamsBody.replaceChildren(...rows);
+        queryParamsSection.style.display = '';
+      }
+
+      encodeInput.addEventListener('input', () => {
+        encodeOutput.value = encodeURIComponent(encodeInput.value);
+        showStatus(statusBar, '');
+        updateQueryParamsPreview(encodeInput.value);
+      });
+
+      decodeInput.addEventListener('input', () => {
+        if (!decodeInput.value) {
+          decodeOutput.value = '';
+          showStatus(statusBar, '');
+          updateQueryParamsPreview('');
+          return;
+        }
+        try {
+          decodeOutput.value = decodeURIComponent(decodeInput.value);
+          showStatus(statusBar, '');
+          updateQueryParamsPreview(decodeOutput.value);
+        } catch (e) {
+          decodeOutput.value = '';
+          updateQueryParamsPreview('');
+          showStatus(statusBar, 'Error: Input is not a validly encoded URI component.', 'error');
+        }
+      });
+
+      document.getElementById('modeTabs').addEventListener('click', (e) => {
+        const tab = e.target.closest('.tab');
+        if (!tab) return;
+        const sourceText = tab.dataset.tab === 'encodeTab' ? encodeInput.value : decodeOutput.value;
+        updateQueryParamsPreview(sourceText);
+      });
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (!ok) throw new Error('Clipboard copy failed');
+      }
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        const activeTab = document.querySelector('.tab.active').dataset.tab;
+        const text = activeTab === 'encodeTab' ? encodeOutput.value : decodeOutput.value;
+        if (!text) {
+          showStatus(statusBar, 'Nothing to copy yet.', 'error');
+          return;
+        }
+        try {
+          await copyText(text);
+          showStatus(statusBar, 'Copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard.', 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

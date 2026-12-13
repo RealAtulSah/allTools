@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Image Format Converter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Convert images between JPG, PNG, WebP, and BMP formats (also accepts GIF input). Free, no upload, processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Image Format Converter</h1>
+    <p class="tool-description">Convert an image between JPG, PNG, WebP, and BMP formats (also supports GIF input).</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg></span>
+      <p>Drag &amp; drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP, GIF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row" id="transparencyNote" style="display:none">
+        <span class="help-text">Note: Converting to JPG or BMP fills transparent areas with white (these formats do not support transparency).</span>
+      </div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Original</span><span class="file-size" id="originalInfo"></span></div>
+          <div class="preview-panel-content"><img id="originalPreview" alt="Original"></div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Converted</span><span class="file-size" id="convertedInfo"></span></div>
+          <div class="preview-panel-content"><img id="convertedPreview" alt="Converted"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="targetFormat">Output Image Format</label>
+      <select id="targetFormat">
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+        <option value="image/bmp">BMP (.bmp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Converted Image</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Image Format Converter</h2>
+      <ol>
+        <li>Upload an image in JPG, PNG, WebP, BMP, or GIF format.</li>
+        <li>Select the target format from the dropdown.</li>
+        <li>Compare the original and converted images side by side with file sizes.</li>
+        <li>Click "Download" to save the converted image.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Image Format Converter');
+      renderRelatedTools('convert-image-format', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const targetFormat = document.getElementById('targetFormat');
+      const transparencyNote = document.getElementById('transparencyNote');
+      const originalPreview = document.getElementById('originalPreview');
+      const convertedPreview = document.getElementById('convertedPreview');
+      const originalInfo = document.getElementById('originalInfo');
+      const convertedInfo = document.getElementById('convertedInfo');
+
+      let currentFile = null;
+      let currentImg = null;
+      let convertedBlob = null;
+      let lastPreviewUrl = null;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+        originalPreview.src = currentImg.src;
+        const ext = getFileExtension(file.name).toUpperCase();
+        originalInfo.textContent = `${ext} | ${formatFileSize(file.size)}`;
+
+        uploadZone.style.display = 'none';
+        previewArea.style.display = '';
+        const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+        if (outputFormatWrapper) outputFormatWrapper.style.display = '';
+        convert();
+      }
+
+      targetFormat.addEventListener('change', convert);
+
+      async function convert() {
+        if (!currentImg) return;
+        const mime = targetFormat.value;
+        const srcExt = getFileExtension(currentFile.name);
+        const hasTrans = srcExt === 'png' || srcExt === 'webp' || srcExt === 'gif';
+        const showTransNote = (mime === 'image/jpeg' || mime === 'image/bmp') && hasTrans;
+        toolControls.style.display = showTransNote ? '' : 'none';
+        transparencyNote.style.display = showTransNote ? '' : 'none';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = currentImg.naturalWidth;
+        canvas.height = currentImg.naturalHeight;
+        const ctx = canvas.getContext('2d');
+
+        // Fill white for JPG and BMP (no transparency support)
+        if (mime === 'image/jpeg' || mime === 'image/bmp') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(currentImg, 0, 0);
+
+        convertedBlob = await exportCanvasBlob(canvas, mime, 0.92);
+        if (lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
+        lastPreviewUrl = URL.createObjectURL(convertedBlob);
+        convertedPreview.src = lastPreviewUrl;
+        const newExt = extFromMime(mime).toUpperCase();
+        convertedInfo.textContent = `${newExt} | ${formatFileSize(convertedBlob.size)}`;
+        downloadBtn.style.display = '';
+      }
+
+      downloadBtn.addEventListener('click', () => {
+        if (!convertedBlob) return;
+        const baseName = getFileNameWithoutExt(currentFile.name);
+        const newExt = extFromMime(targetFormat.value);
+        downloadBlob(convertedBlob, `${baseName}.${newExt}`);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Contact Us | PixelPress</title>
+  <meta name="description" content="Prepare a feedback message, tool request, or bug report for PixelPress using your email client or clipboard.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="static-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Contact Us</h1>
+    <p class="tool-description">Have a feature request, bug report, or feedback? Prepare your message below.</p>
+
+    <section class="how-to-use">
+      <div class="form-notice">
+        <strong>Client-Side Notice:</strong> PixelPress is a static web application with no backend server. Submitting this form does not transmit data automatically; instead, you can open your pre-filled message in your default email application or copy it to your clipboard.
+      </div>
+
+      <form id="contactForm" novalidate>
+        <div class="form-field">
+          <label for="cName">Your Name <span aria-hidden="true">*</span></label>
+          <input type="text" id="cName" name="name" autocomplete="name" required placeholder="Jane Doe" aria-describedby="cNameError">
+          <span class="field-error" id="cNameError" aria-live="polite"></span>
+        </div>
+
+        <div class="form-field">
+          <label for="cEmail">Email Address <span aria-hidden="true">*</span></label>
+          <input type="email" id="cEmail" name="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required placeholder="jane@example.com" aria-describedby="cEmailError">
+          <span class="field-error" id="cEmailError" aria-live="polite"></span>
+        </div>
+
+        <div class="form-field">
+          <label for="cSubject">Subject</label>
+          <select id="cSubject" name="subject">
+            <option value="General Feedback">General Feedback</option>
+            <option value="Report a Bug">Report a Bug</option>
+            <option value="Request a New Tool">Request a New Tool</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="cMessage">Message <span aria-hidden="true">*</span></label>
+          <textarea id="cMessage" name="message" required minlength="10" placeholder="Tell us how we can help (at least 10 characters)..." aria-describedby="cMessageError"></textarea>
+          <span class="field-error" id="cMessageError" aria-live="polite"></span>
+        </div>
+
+        <div id="contactStatus" class="status-bar" style="display:none"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="composeEmailBtn">Compose Email (mailto:)</button>
+          <button type="button" class="btn btn-outline" id="copyMessageBtn">Copy Message</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="js/tool-data.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Static', 'Contact Us');
+
+      const form = document.getElementById('contactForm');
+      const nameInput = document.getElementById('cName');
+      const emailInput = document.getElementById('cEmail');
+      const subjectInput = document.getElementById('cSubject');
+      const messageInput = document.getElementById('cMessage');
+      const copyBtn = document.getElementById('copyMessageBtn');
+      const statusEl = document.getElementById('contactStatus');
+
+      const fields = [
+        { input: nameInput, errorEl: document.getElementById('cNameError'), label: 'your name' },
+        { input: emailInput, errorEl: document.getElementById('cEmailError'), label: 'a valid email address' },
+        { input: messageInput, errorEl: document.getElementById('cMessageError'), label: 'a message (at least 10 characters)' }
+      ];
+
+      function validateField(field) {
+        const val = field.input.value.trim();
+        let errorMsg = '';
+
+        if (!val) {
+          errorMsg = `Please enter ${field.label}.`;
+        } else if (field.input === emailInput && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          errorMsg = 'Please enter a valid email address.';
+        } else if (field.input === messageInput && val.length < 10) {
+          errorMsg = 'Please enter at least 10 characters.';
+        }
+
+        if (errorMsg) {
+          field.input.setAttribute('aria-invalid', 'true');
+          field.errorEl.textContent = errorMsg;
+          return false;
+        }
+        field.input.removeAttribute('aria-invalid');
+        field.errorEl.textContent = '';
+        return true;
+      }
+
+      fields.forEach((field) => {
+        field.input.addEventListener('blur', () => {
+          if (field.input.value.trim() !== '' || field.input.getAttribute('aria-invalid') === 'true') {
+            validateField(field);
+          }
+        });
+        field.input.addEventListener('input', () => {
+          if (field.input.getAttribute('aria-invalid') === 'true') {
+            validateField(field);
+          }
+        });
+      });
+
+      function validateAll() {
+        let firstInvalid = null;
+        fields.forEach((field) => {
+          const ok = validateField(field);
+          if (!ok && !firstInvalid) {
+            firstInvalid = field.input;
+          }
+        });
+        if (firstInvalid) {
+          firstInvalid.focus();
+          showStatus(statusEl, 'Please fix the highlighted fields before continuing.', 'error');
+          return false;
+        }
+        return true;
+      }
+
+      function formatMessagePayload() {
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        const subject = subjectInput.value;
+        const message = messageInput.value.trim();
+        const fullSubject = `[PixelPress] ${subject}`;
+        const body = `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\n\n${message}`;
+        return { fullSubject, body };
+      }
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!validateAll()) return;
+
+        const { fullSubject, body } = formatMessagePayload();
+        const mailtoUrl = `mailto:?subject=${encodeURIComponent(fullSubject)}&body=${encodeURIComponent(body)}`;
+        showStatus(statusEl, 'Opening your email app with your pre-filled message. Remember to enter the recipient address if prompted.', 'success');
+        window.location.href = mailtoUrl;
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!validateAll()) return;
+
+        const { fullSubject, body } = formatMessagePayload();
+        const formatted = `Subject: ${fullSubject}\n\n${body}`;
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(formatted);
+            showStatus(statusEl, 'Message copied to your clipboard.', 'success');
+          } else {
+            throw new Error('Clipboard API unavailable');
+          }
+        } catch (_err) {
+          showStatus(statusEl, 'Could not access clipboard automatically. Please select and copy your message manually.', 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

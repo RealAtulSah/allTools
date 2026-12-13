@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF Page Rotator | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Rotate one or more PDF pages by 90, 180, or 270 degrees. Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF Page Rotator</h1>
+    <p class="tool-description">Rotate one or more pages of a PDF by 90&deg;, 180&deg;, or 270&deg;.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg></span>
+      <p>Drag &amp; drop your PDF here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="application/pdf">
+      <p class="upload-hint">Accepts: PDF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Select pages, then rotate:</label>
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline btn-small" id="selectAll">Select All</button>
+          <button type="button" class="btn btn-outline btn-small" id="rotateLeft">Rotate Left 90&deg;</button>
+          <button type="button" class="btn btn-outline btn-small" id="rotateRight">Rotate Right 90&deg;</button>
+        </div>
+      </div>
+      <div id="statusBar" class="status-bar" style="display:none"></div>
+    </div>
+
+    <div class="thumbnail-grid" id="thumbGrid" style="display:none"></div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Rotated PDF</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF Page Rotator</h2>
+      <ol>
+        <li>Upload a PDF file.</li>
+        <li>Click page thumbnails to select them (highlighted in blue).</li>
+        <li>Click "Rotate Left 90&deg;" or "Rotate Right 90&deg;" to rotate selected pages.</li>
+        <li>Click "Download Rotated PDF" to save the PDF with rotated pages.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF Page Rotator');
+      renderRelatedTools('rotate-pdf-pages', 'PDF');
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const thumbGrid = document.getElementById('thumbGrid');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const statusBar = document.getElementById('statusBar');
+
+      let currentFile = null;
+      let pdfBytes = null;
+      let pageRotations = []; // additional rotation per page in degrees
+      let selected = new Set();
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        try {
+          currentFile = file;
+          pdfBytes = await file.arrayBuffer();
+
+          const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(pdfBytes).slice() }).promise;
+          pageRotations = new Array(pdf.numPages).fill(0);
+          selected.clear();
+
+          thumbGrid.innerHTML = '';
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 0.3 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+            const div = document.createElement('div');
+            div.className = 'thumbnail-item';
+            div.dataset.page = String(i - 1);
+            div.tabIndex = 0;
+            div.setAttribute('role', 'button');
+            div.setAttribute('aria-pressed', 'false');
+            div.setAttribute('aria-label', `Select page ${i}`);
+            div.innerHTML = `<div class="thumb-badge">${i}</div><div class="thumb-label">Page ${i}</div>`;
+            div.prepend(canvas);
+            div.addEventListener('click', () => toggleSelect(div, i - 1));
+            div.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleSelect(div, i - 1);
+              }
+            });
+            thumbGrid.appendChild(div);
+          }
+
+          uploadZone.style.display = 'none';
+          toolControls.style.display = '';
+          thumbGrid.style.display = '';
+          downloadBtn.style.display = '';
+          showStatus(statusBar, `${pdf.numPages} page${pdf.numPages !== 1 ? 's' : ''} loaded. Click thumbnails to select pages to rotate.`, 'info');
+        } catch (err) {
+          toolControls.style.display = '';
+          showStatus(statusBar, 'Error loading PDF: ' + err.message, 'error');
+        }
+      }
+
+      function toggleSelect(div, idx) {
+        if (selected.has(idx)) {
+          selected.delete(idx);
+          div.classList.remove('selected');
+          div.setAttribute('aria-pressed', 'false');
+        } else {
+          selected.add(idx);
+          div.classList.add('selected');
+          div.setAttribute('aria-pressed', 'true');
+        }
+        updateSelectionStatus();
+      }
+
+      function updateSelectionStatus() {
+        const total = pageRotations.length;
+        if (selected.size > 0) {
+          showStatus(statusBar, `${selected.size} of ${total} page${total !== 1 ? 's' : ''} selected.`, 'info');
+        } else {
+          showStatus(statusBar, `${total} page${total !== 1 ? 's' : ''} loaded. Click thumbnails to select pages to rotate.`, 'info');
+        }
+      }
+
+      document.getElementById('selectAll').addEventListener('click', () => {
+        const items = thumbGrid.querySelectorAll('.thumbnail-item');
+        if (selected.size === items.length) {
+          selected.clear();
+          items.forEach(d => {
+            d.classList.remove('selected');
+            d.setAttribute('aria-pressed', 'false');
+          });
+        } else {
+          items.forEach((d, i) => {
+            selected.add(i);
+            d.classList.add('selected');
+            d.setAttribute('aria-pressed', 'true');
+          });
+        }
+        updateSelectionStatus();
+      });
+
+      document.getElementById('rotateLeft').addEventListener('click', () => rotateSelected(-90));
+      document.getElementById('rotateRight').addEventListener('click', () => rotateSelected(90));
+
+      function rotateSelected(deg) {
+        if (selected.size === 0) {
+          showStatus(statusBar, 'Please select at least one page to rotate.', 'error');
+          return;
+        }
+        selected.forEach(idx => {
+          pageRotations[idx] = (pageRotations[idx] + deg + 360) % 360;
+          const div = thumbGrid.children[idx];
+          const canvas = div.querySelector('canvas');
+          canvas.style.transform = `rotate(${pageRotations[idx]}deg)`;
+        });
+        showStatus(statusBar, `Rotated ${selected.size} selected page${selected.size !== 1 ? 's' : ''}.`, 'info');
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!pdfBytes || !currentFile) return;
+        downloadBtn.textContent = 'Processing...';
+        downloadBtn.disabled = true;
+
+        try {
+          const { PDFDocument, degrees } = PDFLib;
+          const pdf = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+          const pages = pdf.getPages();
+
+          let rotatedCount = 0;
+          pageRotations.forEach((rot, i) => {
+            if (rot !== 0) {
+              const currentRot = pages[i].getRotation().angle;
+              const nextRot = ((currentRot + rot) % 360 + 360) % 360;
+              pages[i].setRotation(degrees(nextRot));
+              rotatedCount++;
+            }
+          });
+
+          const newBytes = await pdf.save();
+          downloadBlob(new Blob([newBytes], { type: 'application/pdf' }), `${getFileNameWithoutExt(currentFile.name)}-rotated.pdf`);
+          showStatus(statusBar, `Saved PDF (${rotatedCount} page${rotatedCount !== 1 ? 's' : ''} rotated).`, 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Error rotating PDF: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download Rotated PDF';
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

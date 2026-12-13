@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF Metadata Editor | Free Online Tool | PixelPress</title>
+  <meta name="description" content="View and edit a PDF's title, author, subject, and keywords metadata fields. Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF Metadata Editor</h1>
+    <p class="tool-description">View and edit a PDF's Title, Author, Subject, and Keywords metadata fields.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></span>
+      <p>Drag &amp; drop your PDF here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="application/pdf">
+      <p class="upload-hint">Accepts: PDF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>File</label>
+        <span id="fileInfo">-</span>
+      </div>
+      <div class="control-row">
+        <label for="metaTitle">Title</label>
+        <input type="text" id="metaTitle" placeholder="Document title">
+      </div>
+      <div class="control-row">
+        <label for="metaAuthor">Author</label>
+        <input type="text" id="metaAuthor" placeholder="Author name">
+      </div>
+      <div class="control-row">
+        <label for="metaSubject">Subject</label>
+        <input type="text" id="metaSubject" placeholder="Document subject">
+      </div>
+      <div class="control-row">
+        <label for="metaKeywords">Keywords</label>
+        <input type="text" id="metaKeywords" placeholder="keyword1, keyword2, ...">
+      </div>
+      <div class="control-row">
+        <label>Creator</label>
+        <span id="metaCreator" style="color:var(--ink-muted)">-</span>
+      </div>
+      <div class="control-row">
+        <label>Producer</label>
+        <span id="metaProducer" style="color:var(--ink-muted)">-</span>
+      </div>
+      <div class="control-row">
+        <label>Pages</label>
+        <span id="metaPages" style="color:var(--ink-muted)">-</span>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-outline btn-small" id="clearMetaBtn">Clear All Metadata Fields</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download PDF with Updated Metadata</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF Metadata Editor</h2>
+      <ol>
+        <li>Upload a PDF: existing metadata values are auto-populated into the fields.</li>
+        <li>Edit or clear the Title, Author, Subject, and/or Keywords.</li>
+        <li>Click "Download PDF with Updated Metadata" to save the PDF (page content unchanged).</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF Metadata Editor');
+      renderRelatedTools('pdf-metadata', 'PDF');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const statusBar = document.getElementById('statusBar');
+      const fileInfo = document.getElementById('fileInfo');
+
+      const metaTitle = document.getElementById('metaTitle');
+      const metaAuthor = document.getElementById('metaAuthor');
+      const metaSubject = document.getElementById('metaSubject');
+      const metaKeywords = document.getElementById('metaKeywords');
+      const metaCreator = document.getElementById('metaCreator');
+      const metaProducer = document.getElementById('metaProducer');
+      const metaPages = document.getElementById('metaPages');
+      const clearMetaBtn = document.getElementById('clearMetaBtn');
+
+      let currentFile = null;
+      let pdfBytes = null;
+      let clearCreatorProducer = false;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        pdfBytes = await file.arrayBuffer();
+        clearCreatorProducer = false;
+        fileInfo.textContent = `${file.name} (${formatFileSize(file.size)})`;
+        statusBar.style.display = 'none';
+
+        try {
+          const { PDFDocument } = PDFLib;
+          const pdf = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+
+          metaTitle.value = pdf.getTitle() || '';
+          metaAuthor.value = pdf.getAuthor() || '';
+          metaSubject.value = pdf.getSubject() || '';
+          metaKeywords.value = pdf.getKeywords() || '';
+          metaCreator.textContent = pdf.getCreator() || '-';
+          metaProducer.textContent = pdf.getProducer() || '-';
+          metaPages.textContent = pdf.getPageCount() + ' pages';
+
+          uploadZone.style.display = 'none';
+          toolControls.style.display = '';
+          downloadBtn.style.display = '';
+        } catch (err) {
+          showStatus(statusBar, 'Error reading metadata: ' + err.message, 'error');
+        }
+      }
+
+      clearMetaBtn.addEventListener('click', () => {
+        metaTitle.value = '';
+        metaAuthor.value = '';
+        metaSubject.value = '';
+        metaKeywords.value = '';
+        metaCreator.textContent = '-';
+        metaProducer.textContent = '-';
+        clearCreatorProducer = true;
+        showStatus(statusBar, 'Cleared metadata fields. Click Download to save.', 'info');
+      });
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!pdfBytes || !currentFile) return;
+        downloadBtn.textContent = 'Processing...';
+        downloadBtn.disabled = true;
+
+        try {
+          const { PDFDocument } = PDFLib;
+          const pdf = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+
+          pdf.setTitle(metaTitle.value);
+          pdf.setAuthor(metaAuthor.value);
+          pdf.setSubject(metaSubject.value);
+          pdf.setKeywords(metaKeywords.value.split(',').map(k => k.trim()).filter(Boolean));
+          if (clearCreatorProducer) {
+            pdf.setCreator('');
+            pdf.setProducer('');
+          }
+
+          const newBytes = await pdf.save();
+          downloadBlob(new Blob([newBytes], { type: 'application/pdf' }), `${getFileNameWithoutExt(currentFile.name)}-metadata.pdf`);
+
+          showStatus(statusBar, 'Metadata updated successfully.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Error updating metadata: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download PDF with Updated Metadata';
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Image Metadata Remover - Free Online Tool | PixelPress</title>
+  <meta name="description" content="Strip EXIF, GPS, camera data and other metadata from images. Re-encodes through Canvas for a clean output. Free, no upload.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Image Metadata Remover</h1>
+    <p class="tool-description">Strip EXIF, GPS location, camera model, and all other metadata from images by re-encoding them cleanly.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
+      <p>Drag & drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Detected Metadata</label>
+      </div>
+      <div id="metadataInfo" style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;padding:1rem;font-size:0.85rem;margin-bottom:1rem;overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;" id="metaTable">
+          <tbody id="metaBody"></tbody>
+        </table>
+      </div>
+      <div class="control-row">
+        <label for="outputQuality">Quality</label>
+        <input type="range" id="outputQuality" min="50" max="100" value="95">
+        <span class="value-display" id="qualityVal">95%</span>
+      </div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Original</span><span class="file-size" id="origSize"></span></div>
+          <div class="preview-panel-content"><img id="originalPreview" alt="Original"></div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Clean (no metadata)</span><span class="file-size" id="cleanSize"></span></div>
+          <div class="preview-panel-content"><img id="cleanPreview" alt="Clean"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar success" style="display:none"></div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="same">Same as original</option>
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+        <option value="image/bmp">BMP (.bmp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Clean Image</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Image Metadata Remover</h2>
+      <ol>
+        <li>Upload an image (JPG files typically contain the most metadata such as EXIF, GPS location, camera model).</li>
+        <li>Review the detected metadata fields shown above.</li>
+        <li>The tool re-encodes the image through an HTML Canvas, which inherently strips all metadata.</li>
+        <li>Choose your preferred output format and quality, then click "Download" to save the clean image.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Image Metadata Remover');
+      renderRelatedTools('remove-image-metadata', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const metaBody = document.getElementById('metaBody');
+      const origSize = document.getElementById('origSize');
+      const cleanSize = document.getElementById('cleanSize');
+      const originalPreview = document.getElementById('originalPreview');
+      const cleanPreview = document.getElementById('cleanPreview');
+      const outputFormat = document.getElementById('outputFormat');
+      const outputQuality = document.getElementById('outputQuality');
+      const qualityVal = document.getElementById('qualityVal');
+      const statusBar = document.getElementById('statusBar');
+
+      let currentFile = null;
+      let currentImg = null;
+      let cleanBlob = null;
+      let cleanPreviewUrl = null;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+        originalPreview.src = currentImg.src;
+        origSize.textContent = formatFileSize(file.size);
+
+        // Extract basic EXIF info from JPEG
+        const metaEntries = await extractBasicExif(file);
+        metaBody.replaceChildren();
+        if (metaEntries.length > 0) {
+          metaEntries.forEach(([key, val]) => {
+            const tr = document.createElement('tr');
+            const tdKey = document.createElement('td');
+            tdKey.style.cssText = 'font-weight:600;padding:0.25rem 0.5rem 0.25rem 0;white-space:nowrap;vertical-align:top;color:#374151';
+            tdKey.textContent = key;
+            const tdVal = document.createElement('td');
+            tdVal.style.cssText = 'padding:0.25rem 0;color:#6B7280;word-break:break-all';
+            tdVal.textContent = val;
+            tr.appendChild(tdKey);
+            tr.appendChild(tdVal);
+            metaBody.appendChild(tr);
+          });
+        } else {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.style.color = '#6B7280';
+          td.textContent = 'No readable EXIF metadata found (may be PNG/WebP without EXIF, or already stripped).';
+          tr.appendChild(td);
+          metaBody.appendChild(tr);
+        }
+
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        previewArea.style.display = '';
+        const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+        if (outputFormatWrapper) outputFormatWrapper.style.display = '';
+        downloadBtn.style.display = '';
+        processClean();
+      }
+
+      outputFormat.addEventListener('change', processClean);
+      outputQuality.addEventListener('input', () => {
+        qualityVal.textContent = outputQuality.value + '%';
+        processClean();
+      });
+
+      async function processClean() {
+        if (!currentImg) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = currentImg.naturalWidth;
+        canvas.height = currentImg.naturalHeight;
+        const ctx = canvas.getContext('2d');
+
+        let mime;
+        if (outputFormat.value === 'same') {
+          mime = mimeFromExt(getFileExtension(currentFile.name));
+        } else {
+          mime = outputFormat.value;
+        }
+
+        // Fill white background for JPEG
+        if (mime === 'image/jpeg') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(currentImg, 0, 0);
+
+        const quality = parseInt(outputQuality.value, 10) / 100;
+        cleanBlob = await exportCanvasBlob(canvas, mime, quality);
+        if (cleanPreviewUrl) URL.revokeObjectURL(cleanPreviewUrl);
+        cleanPreviewUrl = URL.createObjectURL(cleanBlob);
+        cleanPreview.src = cleanPreviewUrl;
+        cleanSize.textContent = formatFileSize(cleanBlob.size);
+
+        showStatus(statusBar, 'All metadata has been stripped. The clean image is re-encoded through Canvas with zero metadata.', 'success');
+      }
+
+      downloadBtn.addEventListener('click', () => {
+        if (!cleanBlob) return;
+        let ext;
+        if (outputFormat.value === 'same') {
+          const mime = mimeFromExt(getFileExtension(currentFile.name));
+          ext = extFromMime(mime);
+        } else {
+          ext = extFromMime(outputFormat.value);
+        }
+        downloadBlob(cleanBlob, `${getFileNameWithoutExt(currentFile.name)}-clean.${ext}`);
+      });
+
+      // Basic EXIF parser for JPEG (reads common tags from APP1 segment)
+      async function extractBasicExif(file) {
+        const entries = [];
+        // General file info
+        entries.push(['File Name', file.name]);
+        entries.push(['File Size', formatFileSize(file.size)]);
+        entries.push(['File Type', file.type || 'Unknown']);
+        entries.push(['Last Modified', file.lastModified ? new Date(file.lastModified).toLocaleString() : 'Unknown']);
+
+        const ext = getFileExtension(file.name);
+        const isJpeg = (file.type && file.type.includes('jpeg')) || ext === 'jpg' || ext === 'jpeg';
+        if (!isJpeg) {
+          // Non-JPEG: just return file-level info
+          if (currentImg) {
+            entries.push(['Dimensions', `${currentImg.naturalWidth} × ${currentImg.naturalHeight} px`]);
+          }
+          return entries;
+        }
+
+        try {
+          const buf = await file.slice(0, 128 * 1024).arrayBuffer(); // read first 128KB
+          const view = new DataView(buf);
+
+          if (view.byteLength < 4 || view.getUint16(0) !== 0xFFD8) return entries; // Not JPEG
+
+          let offset = 2;
+          while (offset < view.byteLength - 4) {
+            const marker = view.getUint16(offset);
+            if (marker === 0xFFE1) { // APP1 (EXIF)
+              if (offset + 10 > view.byteLength) break;
+              // Check for "Exif\0\0"
+              const exifHeader = String.fromCharCode(
+                view.getUint8(offset + 4), view.getUint8(offset + 5),
+                view.getUint8(offset + 6), view.getUint8(offset + 7)
+              );
+              if (exifHeader === 'Exif') {
+                entries.push(['EXIF Data', 'Present (will be removed)']);
+                // Try to parse a few common IFD0 tags
+                const tiffOffset = offset + 10;
+                if (tiffOffset + 8 > view.byteLength) break;
+                const byteOrder = view.getUint16(tiffOffset);
+                const littleEndian = byteOrder === 0x4949;
+
+                const ifdOffset = view.getUint32(tiffOffset + 4, littleEndian);
+                const ifdStart = tiffOffset + ifdOffset;
+                if (ifdStart + 2 > view.byteLength) break;
+                const tagCount = view.getUint16(ifdStart, littleEndian);
+
+                const TAGS = {
+                  0x010F: 'Camera Make',
+                  0x0110: 'Camera Model',
+                  0x0112: 'Orientation',
+                  0x011A: 'X Resolution',
+                  0x011B: 'Y Resolution',
+                  0x0131: 'Software',
+                  0x0132: 'Date/Time',
+                  0x8769: 'EXIF IFD',
+                  0x8825: 'GPS IFD',
+                };
+
+                for (let i = 0; i < Math.min(tagCount, 30); i++) {
+                  const entryOffset = ifdStart + 2 + i * 12;
+                  if (entryOffset + 12 > view.byteLength) break;
+                  const tag = view.getUint16(entryOffset, littleEndian);
+                  const type = view.getUint16(entryOffset + 2, littleEndian);
+                  const count = view.getUint32(entryOffset + 4, littleEndian);
+
+                  if (TAGS[tag]) {
+                    if (tag === 0x8825) {
+                      entries.push(['GPS Data', 'Present (will be removed)']);
+                    } else if (tag === 0x8769) {
+                      entries.push(['EXIF Sub-IFD', 'Present']);
+                    } else if (type === 2) { // ASCII string
+                      let strOffset;
+                      if (count <= 4) {
+                        strOffset = entryOffset + 8;
+                      } else {
+                        strOffset = tiffOffset + view.getUint32(entryOffset + 8, littleEndian);
+                      }
+                      if (count > 0 && strOffset >= 0 && strOffset + count <= view.byteLength) {
+                        let str = '';
+                        for (let j = 0; j < count - 1; j++) {
+                          const code = view.getUint8(strOffset + j);
+                          if (code === 0) break;
+                          str += String.fromCharCode(code);
+                        }
+                        entries.push([TAGS[tag], str]);
+                      }
+                    } else if (type === 3) { // SHORT
+                      entries.push([TAGS[tag], view.getUint16(entryOffset + 8, littleEndian).toString()]);
+                    }
+                  }
+                }
+              }
+              break;
+            } else if ((marker & 0xFF00) !== 0xFF00) {
+              break;
+            } else {
+              const segLen = view.getUint16(offset + 2);
+              if (segLen < 2) break;
+              offset += 2 + segLen;
+            }
+          }
+        } catch (e) {
+          // EXIF parsing failed - not critical
+          entries.push(['EXIF Parse', 'Could not read (data will still be stripped)']);
+        }
+
+        if (currentImg) {
+          entries.push(['Dimensions', `${currentImg.naturalWidth} × ${currentImg.naturalHeight} px`]);
+        }
+
+        return entries;
+      }
+    });
+  </script>
+</body>
+</html>

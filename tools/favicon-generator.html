@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Favicon Generator - Free Online Tool | PixelPress</title>
+  <meta name="description" content="Generate favicon PNG sets (16×16 to 512×512) and ICO from one image. Download as ZIP. Free, no upload.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Favicon Generator</h1>
+    <p class="tool-description">Generate a set of favicon PNG sizes (and a combined .ico) from one uploaded image.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>
+      <p>Drag & drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP • Square images work best</p>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-header">Generated Favicon Sizes</div>
+      <div class="thumbnail-grid" id="faviconGrid"></div>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download All (ZIP)</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Favicon Generator</h2>
+      <ol>
+        <li>Upload a square image (or any image - it will be auto-cropped to square).</li>
+        <li>Preview all generated sizes (16×16, 32×32, 48×48, 180×180, 512×512).</li>
+        <li>Click "Download All (ZIP)" to save a zip containing all PNG sizes plus a .ico file.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Favicon Generator');
+      renderRelatedTools('favicon-generator', 'Image');
+
+      const SIZES = [
+        { size: 16, name: 'favicon-16x16.png' },
+        { size: 32, name: 'favicon-32x32.png' },
+        { size: 48, name: 'favicon-48x48.png' },
+        { size: 180, name: 'apple-touch-icon-180x180.png' },
+        { size: 512, name: 'favicon-512x512.png' },
+      ];
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const faviconGrid = document.getElementById('faviconGrid');
+      const statusBar = document.getElementById('statusBar');
+
+      let currentFile = null;
+      let currentImg = null;
+      let generatedBlobs = {};
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+
+        // Auto-crop to square (center crop)
+        const srcSize = Math.min(currentImg.naturalWidth, currentImg.naturalHeight);
+        const sx = (currentImg.naturalWidth - srcSize) / 2;
+        const sy = (currentImg.naturalHeight - srcSize) / 2;
+
+        generatedBlobs = {};
+        faviconGrid.innerHTML = '';
+
+        for (const s of SIZES) {
+          const canvas = document.createElement('canvas');
+          canvas.width = s.size;
+          canvas.height = s.size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(currentImg, sx, sy, srcSize, srcSize, 0, 0, s.size, s.size);
+
+          const blob = await canvasToBlob(canvas, 'image/png');
+          generatedBlobs[s.name] = blob;
+
+          const div = document.createElement('div');
+          div.className = 'thumbnail-item';
+          const displayPx = Math.min(Math.max(s.size, 32), 72);
+          div.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:center;padding:0.5rem;min-height:84px;background:#F9FAFB">
+              <canvas width="${s.size}" height="${s.size}" style="width:${displayPx}px;height:${displayPx}px;aspect-ratio:1/1;object-fit:contain;image-rendering:${s.size <= 48 ? 'pixelated' : 'auto'}"></canvas>
+            </div>
+            <div class="thumb-label">${s.size}×${s.size}</div>
+          `;
+          const displayCanvas = div.querySelector('canvas');
+          displayCanvas.getContext('2d').drawImage(canvas, 0, 0);
+          faviconGrid.appendChild(div);
+        }
+
+        uploadZone.style.display = 'none';
+        previewArea.style.display = '';
+        downloadBtn.style.display = '';
+        showStatus(statusBar, `Generated ${SIZES.length} PNG sizes and ready to package favicon.ico into a ZIP archive.`, 'success');
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (typeof JSZip === 'undefined') {
+          showStatus(statusBar, 'ZIP library failed to load. Please check your connection and reload the page.', 'error');
+          return;
+        }
+        downloadBtn.textContent = 'Creating ZIP...';
+        downloadBtn.disabled = true;
+
+        try {
+          const zip = new JSZip();
+
+          for (const [name, blob] of Object.entries(generatedBlobs)) {
+            zip.file(name, blob);
+          }
+
+          // Generate ICO (contains 16, 32, 48)
+          const icoBlob = await createICO([16, 32, 48]);
+          zip.file('favicon.ico', icoBlob);
+
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          downloadBlob(zipBlob, 'favicons.zip');
+          showStatus(statusBar, 'Downloaded favicons.zip with all PNG sizes and favicon.ico.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Error creating ZIP: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download All (ZIP)';
+        downloadBtn.disabled = false;
+      });
+
+      // Simple ICO generator (BMP-based ICO format)
+      async function createICO(sizes) {
+        const images = [];
+        const srcSize = Math.min(currentImg.naturalWidth, currentImg.naturalHeight);
+        const sx = (currentImg.naturalWidth - srcSize) / 2;
+        const sy = (currentImg.naturalHeight - srcSize) / 2;
+
+        for (const size of sizes) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(currentImg, sx, sy, srcSize, srcSize, 0, 0, size, size);
+          const imgData = ctx.getImageData(0, 0, size, size);
+          images.push({ size, data: imgData });
+        }
+
+        // ICO file format
+        const headerSize = 6;
+        const entrySize = 16;
+        let dataOffset = headerSize + entrySize * images.length;
+        const bmpDataParts = [];
+
+        for (const img of images) {
+          // BMP data without file header (DIB header + pixel data)
+          const dibHeaderSize = 40;
+          const pixelDataSize = img.size * img.size * 4; // BGRA
+          const totalSize = dibHeaderSize + pixelDataSize;
+
+          const buf = new ArrayBuffer(totalSize);
+          const view = new DataView(buf);
+
+          // BITMAPINFOHEADER
+          view.setUint32(0, 40, true); // header size
+          view.setInt32(4, img.size, true); // width
+          view.setInt32(8, img.size * 2, true); // height (doubled for ICO)
+          view.setUint16(12, 1, true); // planes
+          view.setUint16(14, 32, true); // bits per pixel
+          view.setUint32(16, 0, true); // compression
+          view.setUint32(20, pixelDataSize, true); // image size
+          // rest is 0
+
+          // Pixel data (BGRA, bottom-to-top)
+          const pixels = new Uint8Array(buf, dibHeaderSize);
+          for (let y = img.size - 1; y >= 0; y--) {
+            for (let x = 0; x < img.size; x++) {
+              const srcIdx = (y * img.size + x) * 4;
+              const dstIdx = ((img.size - 1 - y) * img.size + x) * 4;
+              pixels[dstIdx] = img.data.data[srcIdx + 2]; // B
+              pixels[dstIdx + 1] = img.data.data[srcIdx + 1]; // G
+              pixels[dstIdx + 2] = img.data.data[srcIdx]; // R
+              pixels[dstIdx + 3] = img.data.data[srcIdx + 3]; // A
+            }
+          }
+
+          bmpDataParts.push({ buf, totalSize, size: img.size, offset: dataOffset });
+          dataOffset += totalSize;
+        }
+
+        // Build ICO file
+        const totalFileSize = dataOffset;
+        const icoBuf = new ArrayBuffer(totalFileSize);
+        const icoView = new DataView(icoBuf);
+
+        // ICONDIR header
+        icoView.setUint16(0, 0, true); // reserved
+        icoView.setUint16(2, 1, true); // type (1 = ICO)
+        icoView.setUint16(4, images.length, true); // count
+
+        // ICONDIRENTRY for each image
+        for (let i = 0; i < bmpDataParts.length; i++) {
+          const p = bmpDataParts[i];
+          const off = headerSize + i * entrySize;
+          icoView.setUint8(off, p.size >= 256 ? 0 : p.size); // width
+          icoView.setUint8(off + 1, p.size >= 256 ? 0 : p.size); // height
+          icoView.setUint8(off + 2, 0); // color palette
+          icoView.setUint8(off + 3, 0); // reserved
+          icoView.setUint16(off + 4, 1, true); // planes
+          icoView.setUint16(off + 6, 32, true); // bits per pixel
+          icoView.setUint32(off + 8, p.totalSize, true); // data size
+          icoView.setUint32(off + 12, p.offset, true); // data offset
+        }
+
+        // Copy BMP data
+        const icoArr = new Uint8Array(icoBuf);
+        for (const p of bmpDataParts) {
+          icoArr.set(new Uint8Array(p.buf), p.offset);
+        }
+
+        return new Blob([icoBuf], { type: 'image/x-icon' });
+      }
+    });
+  </script>
+</body>
+</html>

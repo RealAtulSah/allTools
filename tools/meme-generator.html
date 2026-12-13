@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Meme Generator - Free Online Tool | PixelPress</title>
+  <meta name="description" content="Add classic top and bottom bold captions to images. Adjustable font size and color. Free, no upload.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Meme Generator</h1>
+    <p class="tool-description">Add classic top/bottom bold caption text (Impact-style font) to an uploaded image.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg></span>
+      <p>Drag & drop your image here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp">
+      <p class="upload-hint">Accepts: JPG, PNG, WebP, BMP</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label for="topText">Top Text</label>
+        <input type="text" id="topText" placeholder="TOP TEXT" style="flex:1">
+      </div>
+      <div class="control-row">
+        <label for="bottomText">Bottom Text</label>
+        <input type="text" id="bottomText" placeholder="BOTTOM TEXT" style="flex:1">
+      </div>
+      <div class="control-row">
+        <label for="memeFont">Font Size</label>
+        <input type="range" id="memeFont" min="16" max="200" value="60">
+        <span class="value-display" id="fontVal">60px</span>
+      </div>
+      <div class="control-row">
+        <label for="memeColor">Text Color</label>
+        <input type="color" id="memeColor" value="#ffffff">
+      </div>
+    </div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-compare">
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Original</span></div>
+          <div class="preview-panel-content"><img id="originalPreview" alt="Original"></div>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-panel-label"><span>Meme</span></div>
+          <div class="preview-panel-content"><canvas id="resultCanvas"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-format-wrapper" id="outputFormatWrapper" style="display:none">
+      <label for="outputFormat">Output Image Format</label>
+      <select id="outputFormat">
+        <option value="original" selected>Original Format</option>
+        <option value="image/jpeg">JPG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+        <option value="image/bmp">BMP (.bmp)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Meme</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Meme Generator</h2>
+      <ol>
+        <li>Upload an image.</li>
+        <li>Type your top and/or bottom text in the fields above.</li>
+        <li>Adjust font size and text color to taste.</li>
+        <li>Preview the meme and click "Download" to save.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Image', 'Meme Generator');
+      renderRelatedTools('meme-generator', 'Image');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const originalPreview = document.getElementById('originalPreview');
+      const resultCanvas = document.getElementById('resultCanvas');
+      const topText = document.getElementById('topText');
+      const bottomText = document.getElementById('bottomText');
+      const memeFont = document.getElementById('memeFont');
+      const fontVal = document.getElementById('fontVal');
+      const memeColor = document.getElementById('memeColor');
+
+      let currentFile = null;
+      let currentImg = null;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        currentFile = file;
+        currentImg = await loadImageFromFile(file);
+        originalPreview.src = currentImg.src;
+
+        const outputFormat = document.getElementById('outputFormat');
+        const outputFormatWrapper = document.getElementById('outputFormatWrapper');
+        const origExt = getFileExtension(file.name);
+        const origOpt = outputFormat ? outputFormat.querySelector('option[value="original"]') : null;
+        if (origOpt) {
+          origOpt.textContent = `Original Format (${origExt.toUpperCase()})`;
+        }
+        if (outputFormat) outputFormat.value = 'original';
+
+        // Scale default font size sensibly for small or large images
+        const baseDim = Math.min(currentImg.naturalWidth, currentImg.naturalHeight);
+        const minSize = Math.max(12, Math.round(baseDim * 0.03));
+        const maxSize = Math.max(120, Math.round(baseDim * 0.35));
+        const defaultSize = Math.round(Math.max(minSize, Math.min(maxSize, currentImg.naturalWidth / 11)));
+        memeFont.min = String(minSize);
+        memeFont.max = String(maxSize);
+        memeFont.value = String(defaultSize);
+        fontVal.textContent = defaultSize + 'px';
+
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+        previewArea.style.display = '';
+        if (outputFormatWrapper) outputFormatWrapper.style.display = '';
+        downloadBtn.style.display = '';
+        render();
+      }
+
+      topText.addEventListener('input', render);
+      bottomText.addEventListener('input', render);
+      memeFont.addEventListener('input', () => { fontVal.textContent = memeFont.value + 'px'; render(); });
+      memeColor.addEventListener('input', render);
+
+      function render() {
+        if (!currentImg) return;
+        const w = currentImg.naturalWidth;
+        const h = currentImg.naturalHeight;
+        resultCanvas.width = w;
+        resultCanvas.height = h;
+        const ctx = resultCanvas.getContext('2d');
+        ctx.drawImage(currentImg, 0, 0);
+
+        const fontSize = parseInt(memeFont.value, 10);
+        const color = memeColor.value;
+
+        // Use Impact or fallback
+        ctx.font = `bold ${fontSize}px Impact, "Arial Black", Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = Math.max(2, fontSize / 12);
+        ctx.lineJoin = 'round';
+
+        const pad = Math.max(10, Math.round(h * 0.03));
+        const maxWidth = Math.max(40, w - pad * 2);
+        const top = topText.value.toUpperCase().trim();
+        const bottom = bottomText.value.toUpperCase().trim();
+
+        if (top) {
+          drawMemeText(ctx, top, w / 2, pad, maxWidth, fontSize, false);
+        }
+        if (bottom) {
+          drawMemeText(ctx, bottom, w / 2, h - pad, maxWidth, fontSize, true);
+        }
+      }
+
+      function wrapMemeLines(ctx, text, maxWidth) {
+        const lines = [];
+        const paragraphs = text.split(/\r?\n/);
+        for (const para of paragraphs) {
+          const words = para.split(/\s+/).filter(Boolean);
+          let line = '';
+          for (const word of words) {
+            const test = line ? line + ' ' + word : word;
+            if (ctx.measureText(test).width <= maxWidth) {
+              line = test;
+            } else {
+              if (line) {
+                lines.push(line);
+                line = '';
+              }
+              if (ctx.measureText(word).width <= maxWidth) {
+                line = word;
+              } else {
+                // Break overly long unspaced token character by character
+                let chunk = '';
+                for (const ch of word) {
+                  const testChunk = chunk + ch;
+                  if (ctx.measureText(testChunk).width > maxWidth && chunk) {
+                    lines.push(chunk);
+                    chunk = ch;
+                  } else {
+                    chunk = testChunk;
+                  }
+                }
+                line = chunk;
+              }
+            }
+          }
+          if (line) lines.push(line);
+        }
+        return lines;
+      }
+
+      function drawMemeText(ctx, text, x, anchorY, maxWidth, fontSize, isBottom) {
+        const lines = wrapMemeLines(ctx, text, maxWidth);
+        if (!lines.length) return;
+
+        const lineHeight = fontSize * 1.15;
+        let startY = anchorY;
+        if (isBottom) {
+          startY = Math.max(10, anchorY - lines.length * lineHeight);
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const ly = startY + i * lineHeight;
+          ctx.strokeText(lines[i], x, ly);
+          ctx.fillText(lines[i], x, ly);
+        }
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!currentImg) return;
+        const outputFormat = document.getElementById('outputFormat');
+        const origExt = getFileExtension(currentFile.name);
+        const origMime = mimeFromExt(origExt);
+        const mime = (!outputFormat || outputFormat.value === 'original') ? origMime : outputFormat.value;
+        const ext = extFromMime(mime);
+
+        let canvasToExport = resultCanvas;
+        if (mime === 'image/jpeg') {
+          const tmpCanvas = document.createElement('canvas');
+          tmpCanvas.width = resultCanvas.width;
+          tmpCanvas.height = resultCanvas.height;
+          const tmpCtx = tmpCanvas.getContext('2d');
+          tmpCtx.fillStyle = '#FFFFFF';
+          tmpCtx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          tmpCtx.drawImage(resultCanvas, 0, 0);
+          canvasToExport = tmpCanvas;
+        }
+
+        const blob = await exportCanvasBlob(canvasToExport, mime, 0.95);
+        downloadBlob(blob, `${getFileNameWithoutExt(currentFile.name)}-meme.${ext}`);
+      });
+    });
+  </script>
+</body>
+</html>

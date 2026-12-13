@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Text Case & Word Counter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Count words, characters, sentences, paragraphs. Convert text to UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case, and kebab-case. Free.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Text Case & Word Counter</h1>
+    <p class="tool-description">Count words, characters, sentences, and paragraphs. Convert text case with one click.</p>
+
+    <div class="tool-controls">
+      <div class="control-row" style="justify-content:center">
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;text-align:center">
+          <div><div style="font-size:1.5rem;font-weight:800;color:#2563EB" id="charCount">0</div><div style="font-size:0.75rem;color:#475569">Characters</div></div>
+          <div><div style="font-size:1.5rem;font-weight:800;color:#2563EB" id="wordCount">0</div><div style="font-size:0.75rem;color:#475569">Words</div></div>
+          <div><div style="font-size:1.5rem;font-weight:800;color:#2563EB" id="sentenceCount">0</div><div style="font-size:0.75rem;color:#475569">Sentences</div></div>
+          <div><div style="font-size:1.5rem;font-weight:800;color:#2563EB" id="paraCount">0</div><div style="font-size:0.75rem;color:#475569">Paragraphs</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="editor-pane" style="margin:1rem 0">
+      <label for="textInput" class="editor-pane-label">Text Input</label>
+      <textarea id="textInput" placeholder="Type or paste your text here..." style="min-height:250px"></textarea>
+    </div>
+
+    <div class="btn-group" style="justify-content:center;margin-bottom:1rem">
+      <button type="button" class="btn btn-outline btn-small" id="toUpper">UPPERCASE</button>
+      <button type="button" class="btn btn-outline btn-small" id="toLower">lowercase</button>
+      <button type="button" class="btn btn-outline btn-small" id="toTitle">Title Case</button>
+      <button type="button" class="btn btn-outline btn-small" id="toSentence">Sentence case</button>
+      <button type="button" class="btn btn-outline btn-small" id="toCamel">camelCase</button>
+      <button type="button" class="btn btn-outline btn-small" id="toSnake">snake_case</button>
+      <button type="button" class="btn btn-outline btn-small" id="toKebab">kebab-case</button>
+      <button type="button" class="btn btn-primary btn-small" id="copyBtn">Copy</button>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Text Case & Word Counter</h2>
+      <ol>
+        <li>Paste or type text in the text area.</li>
+        <li>Counts for characters, words, sentences, and paragraphs update live.</li>
+        <li>Click a case button (UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case, kebab-case) to convert the text in-place.</li>
+        <li>Click "Copy" to copy the result.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'Text Case & Word Counter');
+      renderRelatedTools('text-case-counter', 'Converter');
+
+      const textInput = document.getElementById('textInput');
+      const charCount = document.getElementById('charCount');
+      const wordCount = document.getElementById('wordCount');
+      const sentenceCount = document.getElementById('sentenceCount');
+      const paraCount = document.getElementById('paraCount');
+      const statusBar = document.getElementById('statusBar');
+
+      textInput.addEventListener('input', updateCounts);
+
+      function updateCounts() {
+        const text = textInput.value;
+        charCount.textContent = text.length;
+        wordCount.textContent = text.trim() ? text.trim().split(/\s+/).length : 0;
+        sentenceCount.textContent = text.trim()
+          ? text.split(/[.!?]+(?=\s|$)/).filter(s => s.trim().length > 0).length
+          : 0;
+        paraCount.textContent = text.trim()
+          ? text.split(/\n\s*\n/).filter(p => p.trim().length > 0).length
+          : 0;
+      }
+
+      function splitLineWords(line) {
+        return line
+          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+          .replace(/[_\-\s]+/g, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      function transformLines(mapper) {
+        textInput.value = textInput.value
+          .split(/\r?\n/)
+          .map(line => (line.trim() ? mapper(splitLineWords(line)) : ''))
+          .join('\n');
+        updateCounts();
+      }
+
+      document.getElementById('toUpper').addEventListener('click', () => {
+        textInput.value = textInput.value.toUpperCase();
+        updateCounts();
+      });
+
+      document.getElementById('toLower').addEventListener('click', () => {
+        textInput.value = textInput.value.toLowerCase();
+        updateCounts();
+      });
+
+      document.getElementById('toTitle').addEventListener('click', () => {
+        textInput.value = textInput.value.replace(/\S+/g, (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase());
+        updateCounts();
+      });
+
+      document.getElementById('toSentence').addEventListener('click', () => {
+        textInput.value = textInput.value.toLowerCase().replace(/(^\s*|[.!?]\s+)([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase());
+        updateCounts();
+      });
+
+      document.getElementById('toCamel').addEventListener('click', () => {
+        transformLines(words =>
+          words.map((w, i) => (i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())).join('')
+        );
+      });
+
+      document.getElementById('toSnake').addEventListener('click', () => {
+        transformLines(words => words.map(w => w.toLowerCase()).join('_'));
+      });
+
+      document.getElementById('toKebab').addEventListener('click', () => {
+        transformLines(words => words.map(w => w.toLowerCase()).join('-'));
+      });
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (!ok) throw new Error('Clipboard copy failed');
+      }
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        if (!textInput.value) {
+          showStatus(statusBar, 'Enter text first before copying.', 'error');
+          return;
+        }
+        try {
+          await copyText(textInput.value);
+          showStatus(statusBar, 'Copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard.', 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

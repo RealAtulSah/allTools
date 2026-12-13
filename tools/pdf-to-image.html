@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF to JPG/PNG | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Convert each page of a PDF into a separate image file (JPG or PNG). Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF to JPG/PNG</h1>
+    <p class="tool-description">Convert each page of a PDF into a separate image file.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span>
+      <p>Drag &amp; drop your PDF here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="application/pdf">
+      <p class="upload-hint">Accepts: PDF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label for="dpiLevel">Resolution</label>
+        <select id="dpiLevel">
+          <option value="1">Low (1x - fast)</option>
+          <option value="1.5" selected>Medium (1.5x)</option>
+          <option value="2">High (2x - best quality)</option>
+        </select>
+      </div>
+      <div class="control-row" id="outputFormatWrapper">
+        <label for="imgFormat">Output Image Format</label>
+        <select id="imgFormat">
+          <option value="image/jpeg">JPG (.jpg)</option>
+          <option value="image/png">PNG (.png)</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary mt-1" id="convertBtn">Convert</button>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <div class="preview-area" id="previewArea" style="display:none">
+      <div class="preview-header">Page Previews</div>
+      <div class="thumbnail-grid" id="thumbGrid"></div>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download All (ZIP)</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF to JPG/PNG</h2>
+      <ol>
+        <li>Upload a PDF file.</li>
+        <li>Choose output format (JPG or PNG) and resolution.</li>
+        <li>Click "Convert" to render all pages.</li>
+        <li>Download individual pages or click "Download All (ZIP)".</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF to JPG/PNG');
+      renderRelatedTools('pdf-to-image', 'PDF');
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const previewArea = document.getElementById('previewArea');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const convertBtn = document.getElementById('convertBtn');
+      const thumbGrid = document.getElementById('thumbGrid');
+      const statusBar = document.getElementById('statusBar');
+      const imgFormat = document.getElementById('imgFormat');
+      const dpiLevel = document.getElementById('dpiLevel');
+
+      let currentFile = null;
+      let renderedCanvases = [];
+      let pageBlobs = [];
+      let formatChangeId = 0;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      function handleFile(file) {
+        currentFile = file;
+        renderedCanvases = [];
+        pageBlobs = [];
+        thumbGrid.innerHTML = '';
+        previewArea.style.display = 'none';
+        downloadBtn.style.display = 'none';
+        statusBar.style.display = 'none';
+        uploadZone.style.display = 'none';
+        toolControls.style.display = '';
+      }
+
+      async function encodeCanvasForFormat(sourceCanvas, mime) {
+        if (mime === 'image/jpeg') {
+          const jpgCanvas = document.createElement('canvas');
+          jpgCanvas.width = sourceCanvas.width;
+          jpgCanvas.height = sourceCanvas.height;
+          const jctx = jpgCanvas.getContext('2d');
+          jctx.fillStyle = '#FFFFFF';
+          jctx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
+          jctx.drawImage(sourceCanvas, 0, 0);
+          return canvasToBlob(jpgCanvas, 'image/jpeg', 0.92);
+        }
+        return canvasToBlob(sourceCanvas, 'image/png');
+      }
+
+      async function regenerateBlobsForFormat() {
+        if (renderedCanvases.length === 0) return;
+        const jobId = ++formatChangeId;
+        const mime = imgFormat.value;
+        const ext = mime === 'image/png' ? 'png' : 'jpg';
+
+        downloadBtn.disabled = true;
+        showStatus(statusBar, `Updating ${renderedCanvases.length} page${renderedCanvases.length > 1 ? 's' : ''} to ${ext.toUpperCase()}...`, 'info');
+
+        const updated = [];
+        for (let i = 0; i < renderedCanvases.length; i++) {
+          if (jobId !== formatChangeId) return;
+          const blob = await encodeCanvasForFormat(renderedCanvases[i], mime);
+          updated.push({ blob, name: `page-${i + 1}.${ext}` });
+        }
+        if (jobId !== formatChangeId) return;
+
+        pageBlobs = updated;
+        thumbGrid.querySelectorAll('.thumb-download-btn').forEach((btn) => {
+          btn.textContent = `Save ${ext.toUpperCase()}`;
+        });
+        downloadBtn.textContent = pageBlobs.length === 1 ? `Download ${ext.toUpperCase()}` : `Download All (ZIP - ${ext.toUpperCase()})`;
+        downloadBtn.disabled = false;
+        showStatus(statusBar, `Ready: ${pageBlobs.length} page${pageBlobs.length > 1 ? 's' : ''} as ${ext.toUpperCase()}.`, 'success');
+      }
+
+      imgFormat.addEventListener('change', () => {
+        if (renderedCanvases.length > 0) {
+          regenerateBlobsForFormat();
+        }
+      });
+
+      thumbGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.thumb-download-btn');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.index, 10);
+        if (!Number.isNaN(idx) && pageBlobs[idx]) {
+          downloadBlob(pageBlobs[idx].blob, pageBlobs[idx].name);
+        }
+      });
+
+      convertBtn.addEventListener('click', async () => {
+        if (!currentFile) return;
+        convertBtn.disabled = true;
+        convertBtn.textContent = 'Converting...';
+        statusBar.style.display = 'none';
+        thumbGrid.innerHTML = '';
+        renderedCanvases = [];
+        pageBlobs = [];
+
+        try {
+          const arrayBuf = await currentFile.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuf).slice() }).promise;
+          const scale = parseFloat(dpiLevel.value);
+          const mime = imgFormat.value;
+          const ext = mime === 'image/png' ? 'png' : 'jpg';
+
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(viewport.width));
+            canvas.height = Math.max(1, Math.round(viewport.height));
+            const ctx = canvas.getContext('2d');
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            renderedCanvases.push(canvas);
+
+            const blob = await encodeCanvasForFormat(canvas, mime);
+            pageBlobs.push({ blob, name: `page-${i}.${ext}` });
+
+            const div = document.createElement('div');
+            div.className = 'thumbnail-item';
+
+            const thumbCanvas = document.createElement('canvas');
+            const thumbScale = 150 / canvas.width;
+            thumbCanvas.width = 150;
+            thumbCanvas.height = Math.max(1, Math.round(canvas.height * thumbScale));
+            const tctx = thumbCanvas.getContext('2d');
+            tctx.fillStyle = '#FFFFFF';
+            tctx.fillRect(0, 0, thumbCanvas.width, thumbCanvas.height);
+            tctx.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+
+            const badge = document.createElement('div');
+            badge.className = 'thumb-badge';
+            badge.textContent = String(i);
+
+            const label = document.createElement('div');
+            label.className = 'thumb-label';
+            label.textContent = `Page ${i}`;
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'btn btn-outline btn-small thumb-download-btn';
+            saveBtn.dataset.index = String(i - 1);
+            saveBtn.style.width = '100%';
+            saveBtn.style.borderRadius = '0';
+            saveBtn.style.border = '0';
+            saveBtn.style.borderTop = '1px solid var(--border-subtle)';
+            saveBtn.style.fontSize = '0.78rem';
+            saveBtn.textContent = `Save ${ext.toUpperCase()}`;
+
+            div.appendChild(thumbCanvas);
+            div.appendChild(badge);
+            div.appendChild(label);
+            div.appendChild(saveBtn);
+            thumbGrid.appendChild(div);
+
+            showStatus(statusBar, `Converting page ${i} of ${pdf.numPages}...`, 'info');
+          }
+
+          showStatus(statusBar, `Converted ${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''} to ${ext.toUpperCase()}.`, 'success');
+          previewArea.style.display = '';
+          downloadBtn.textContent = pageBlobs.length === 1 ? `Download ${ext.toUpperCase()}` : `Download All (ZIP - ${ext.toUpperCase()})`;
+          downloadBtn.style.display = '';
+        } catch (err) {
+          showStatus(statusBar, 'Error converting PDF: ' + err.message, 'error');
+        }
+
+        convertBtn.textContent = 'Convert';
+        convertBtn.disabled = false;
+      });
+
+      downloadBtn.addEventListener('click', async () => {
+        if (pageBlobs.length === 0) return;
+
+        if (pageBlobs.length === 1) {
+          downloadBlob(pageBlobs[0].blob, pageBlobs[0].name);
+          return;
+        }
+
+        const prevText = downloadBtn.textContent;
+        downloadBtn.textContent = 'Creating ZIP...';
+        downloadBtn.disabled = true;
+
+        try {
+          const zip = new JSZip();
+          pageBlobs.forEach(p => zip.file(p.name, p.blob));
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          downloadBlob(zipBlob, `${getFileNameWithoutExt(currentFile.name)}-images.zip`);
+        } catch (err) {
+          showStatus(statusBar, 'Error creating ZIP: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = prevText;
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>

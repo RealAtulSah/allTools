@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>JSON to CSV Converter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Convert a JSON array of objects to CSV format. Paste or upload a .json file. Free, no upload to server.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>JSON to CSV Converter</h1>
+    <p class="tool-description">Convert a JSON array of objects to CSV format.</p>
+
+    <div class="tool-controls" style="margin-bottom:1rem">
+      <div class="control-row">
+        <button type="button" class="btn btn-outline btn-small" id="uploadJsonBtn">Upload .json</button>
+        <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="editor-panes">
+      <div class="editor-pane">
+        <label for="jsonInput" class="editor-pane-label">JSON Input</label>
+        <textarea id="jsonInput" placeholder='Paste a JSON array of objects, e.g.:&#10;[&#10;  {"name": "Alice", "age": 30},&#10;  {"name": "Bob", "age": 25}&#10;]'></textarea>
+      </div>
+      <div class="editor-pane">
+        <label for="csvOutput" class="editor-pane-label">CSV Output</label>
+        <textarea id="csvOutput" readonly placeholder="CSV output will appear here..."></textarea>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <div class="btn-group" style="justify-content:center">
+      <button type="button" class="btn btn-primary" id="copyBtn">Copy CSV</button>
+      <button type="button" class="btn btn-secondary" id="downloadBtn">Download .csv</button>
+    </div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use JSON to CSV Converter</h2>
+      <ol>
+        <li>Paste a JSON array of objects, or upload a .json file.</li>
+        <li>Nested objects and arrays are serialized cleanly as JSON strings inside CSV cells.</li>
+        <li>Click "Copy CSV" or "Download .csv" to use the result.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'JSON to CSV');
+      renderRelatedTools('json-to-csv', 'Converter');
+
+      const jsonInput = document.getElementById('jsonInput');
+      const csvOutput = document.getElementById('csvOutput');
+      const jsonFile = document.getElementById('jsonFile');
+      const uploadJsonBtn = document.getElementById('uploadJsonBtn');
+      const statusBar = document.getElementById('statusBar');
+
+      jsonInput.addEventListener('input', convert);
+
+      uploadJsonBtn.addEventListener('click', () => {
+        jsonFile.click();
+      });
+
+      jsonFile.addEventListener('change', () => {
+        const file = jsonFile.files[0];
+        jsonFile.value = '';
+        if (!file) return;
+        checkFileSize(file);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          jsonInput.value = e.target.result;
+          convert();
+        };
+        reader.onerror = () => {
+          showStatus(statusBar, 'Failed to read JSON file.', 'error');
+        };
+        reader.readAsText(file);
+      });
+
+      function escapeCSV(val) {
+        if (val === null || val === undefined) return '';
+        const str = typeof val === 'object' ? JSON.stringify(val) : String(val);
+        if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+          return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+      }
+
+      function convert() {
+        const text = jsonInput.value.trim();
+        if (!text) {
+          csvOutput.value = '';
+          showStatus(statusBar, '');
+          return;
+        }
+
+        try {
+          const data = JSON.parse(text);
+          if (!Array.isArray(data)) {
+            throw new Error('Expected a JSON array of objects.');
+          }
+          if (data.length === 0) {
+            csvOutput.value = '';
+            showStatus(statusBar, 'JSON array is empty (0 objects).', 'info');
+            return;
+          }
+          if (data.some(item => typeof item !== 'object' || item === null || Array.isArray(item))) {
+            throw new Error('Expected a JSON array of objects. Each element must be an object.');
+          }
+
+          const keys = [];
+          const keySet = new Set();
+          data.forEach(obj => {
+            Object.keys(obj).forEach(k => {
+              if (!keySet.has(k)) {
+                keySet.add(k);
+                keys.push(k);
+              }
+            });
+          });
+
+          const lines = [keys.map(escapeCSV).join(',')];
+          data.forEach(obj => {
+            lines.push(keys.map(k => (Object.hasOwn(obj, k) ? escapeCSV(obj[k]) : '')).join(','));
+          });
+
+          csvOutput.value = lines.join('\n');
+          showStatus(
+            statusBar,
+            `Converted ${data.length} object${data.length === 1 ? '' : 's'} to CSV (${keys.length} column${keys.length === 1 ? '' : 's'}).`,
+            'success'
+          );
+        } catch (err) {
+          csvOutput.value = '';
+          showStatus(statusBar, err.message, 'error');
+        }
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (!ok) throw new Error('Clipboard copy failed');
+      }
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        if (!csvOutput.value) {
+          showStatus(statusBar, 'Convert JSON data first before copying.', 'error');
+          return;
+        }
+        try {
+          await copyText(csvOutput.value);
+          showStatus(statusBar, 'Copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard. Please select and copy manually.', 'error');
+        }
+      });
+
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        if (!csvOutput.value) {
+          showStatus(statusBar, 'Convert JSON data first before downloading.', 'error');
+          return;
+        }
+        const blob = new Blob([csvOutput.value], { type: 'text/csv;charset=utf-8' });
+        downloadBlob(blob, 'data.csv');
+        showStatus(statusBar, 'Downloaded data.csv.', 'success');
+      });
+    });
+  </script>
+</body>
+</html>

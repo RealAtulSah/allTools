@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>CSV to JSON Converter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Convert CSV data to JSON format. Paste or upload a .csv file. Free, no upload to server.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>CSV to JSON Converter</h1>
+    <p class="tool-description">Convert CSV data to JSON format by pasting text or uploading a .csv file.</p>
+
+    <div class="tool-controls">
+      <div class="control-row">
+        <label class="toggle-switch">
+          <input type="checkbox" id="firstRowHeaders" checked>
+          First row is headers
+        </label>
+        <button type="button" class="btn btn-outline btn-small" id="uploadCsvBtn">Upload .csv</button>
+        <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none">
+      </div>
+    </div>
+
+    <div class="editor-panes">
+      <div class="editor-pane">
+        <label for="csvInput" class="editor-pane-label">CSV Input</label>
+        <textarea id="csvInput" placeholder="Paste your CSV data here...&#10;name,age,city&#10;Alice,30,NYC&#10;Bob,25,LA"></textarea>
+      </div>
+      <div class="editor-pane">
+        <label for="jsonOutput" class="editor-pane-label">JSON Output</label>
+        <textarea id="jsonOutput" readonly placeholder="JSON output will appear here..."></textarea>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none"></div>
+
+    <div class="btn-group" style="justify-content:center">
+      <button type="button" class="btn btn-primary" id="copyBtn">Copy JSON</button>
+      <button type="button" class="btn btn-secondary" id="downloadBtn">Download .json</button>
+    </div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use CSV to JSON Converter</h2>
+      <ol>
+        <li>Paste CSV text into the left pane, or upload a .csv file.</li>
+        <li>Toggle "First row is headers" if your CSV has a header row (default: on).</li>
+        <li>The JSON output updates live in the right pane.</li>
+        <li>Click "Copy JSON" or "Download .json" to use the result.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'CSV to JSON');
+      renderRelatedTools('csv-to-json', 'Converter');
+
+      const csvInput = document.getElementById('csvInput');
+      const jsonOutput = document.getElementById('jsonOutput');
+      const firstRowHeaders = document.getElementById('firstRowHeaders');
+      const csvFile = document.getElementById('csvFile');
+      const uploadCsvBtn = document.getElementById('uploadCsvBtn');
+      const statusBar = document.getElementById('statusBar');
+
+      csvInput.addEventListener('input', convert);
+      firstRowHeaders.addEventListener('change', convert);
+
+      uploadCsvBtn.addEventListener('click', () => {
+        csvFile.click();
+      });
+
+      csvFile.addEventListener('change', () => {
+        const file = csvFile.files[0];
+        csvFile.value = '';
+        if (!file) return;
+        checkFileSize(file);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          csvInput.value = e.target.result;
+          convert();
+        };
+        reader.onerror = () => {
+          showStatus(statusBar, 'Failed to read CSV file.', 'error');
+        };
+        reader.readAsText(file);
+      });
+
+      function parseCSV(text) {
+        const cleaned = text.replace(/^\uFEFF/, '');
+        const currentRow = [];
+        let currentField = '';
+        let inQuotes = false;
+        const rows = [];
+
+        for (let i = 0; i < cleaned.length; i++) {
+          const ch = cleaned[i];
+          if (ch === '"') {
+            if (inQuotes && cleaned[i + 1] === '"') {
+              currentField += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            currentRow.push(currentField);
+            currentField = '';
+          } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+            if (ch === '\r' && cleaned[i + 1] === '\n') i++;
+            currentRow.push(currentField);
+            currentField = '';
+            if (currentRow.some(cell => cell.trim() !== '')) {
+              rows.push([...currentRow]);
+            }
+            currentRow.length = 0;
+          } else {
+            currentField += ch;
+          }
+        }
+        currentRow.push(currentField);
+        if (currentRow.some(cell => cell.trim() !== '')) {
+          rows.push([...currentRow]);
+        }
+        return rows;
+      }
+
+      function convert() {
+        const raw = csvInput.value;
+        if (!raw.trim()) {
+          jsonOutput.value = '';
+          showStatus(statusBar, '');
+          return;
+        }
+
+        try {
+          const rows = parseCSV(raw);
+          if (rows.length === 0) {
+            jsonOutput.value = '[]';
+            showStatus(statusBar, 'No data rows found in CSV.', 'info');
+            return;
+          }
+
+          if (firstRowHeaders.checked) {
+            const headers = rows[0].map((h, idx) => {
+              const trimmed = h.trim();
+              return trimmed || `column_${idx + 1}`;
+            });
+            const dataRows = rows.slice(1);
+            const result = dataRows.map(row => {
+              const obj = {};
+              headers.forEach((header, idx) => {
+                const value = row[idx] !== undefined ? row[idx].trim() : '';
+                Object.defineProperty(obj, header, {
+                  value,
+                  enumerable: true,
+                  writable: true,
+                  configurable: true
+                });
+              });
+              return obj;
+            });
+
+            jsonOutput.value = JSON.stringify(result, null, 2);
+            if (dataRows.length === 0) {
+              showStatus(statusBar, 'Header row parsed with 0 data rows. Output is an empty JSON array ([]).', 'info');
+            } else {
+              const count = dataRows.length;
+              showStatus(statusBar, `Converted ${count} row${count === 1 ? '' : 's'} to JSON.`, 'success');
+            }
+          } else {
+            const result = rows.map(row => row.map(cell => cell.trim()));
+            jsonOutput.value = JSON.stringify(result, null, 2);
+            const count = rows.length;
+            showStatus(statusBar, `Converted ${count} row${count === 1 ? '' : 's'} to JSON.`, 'success');
+          }
+        } catch (err) {
+          jsonOutput.value = '';
+          showStatus(statusBar, 'Error parsing CSV: ' + err.message, 'error');
+        }
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (!ok) throw new Error('Clipboard copy failed');
+      }
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        if (!jsonOutput.value) {
+          showStatus(statusBar, 'Convert CSV data first before copying.', 'error');
+          return;
+        }
+        try {
+          await copyText(jsonOutput.value);
+          showStatus(statusBar, 'Copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard. Please select and copy manually.', 'error');
+        }
+      });
+
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        if (!jsonOutput.value) {
+          showStatus(statusBar, 'Convert CSV data first before downloading.', 'error');
+          return;
+        }
+        const blob = new Blob([jsonOutput.value], { type: 'application/json' });
+        downloadBlob(blob, 'data.json');
+        showStatus(statusBar, 'Downloaded data.json.', 'success');
+      });
+    });
+  </script>
+</body>
+</html>

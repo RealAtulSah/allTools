@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Base64 Encoder/Decoder | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Encode text or files to Base64, or decode Base64 back. Supports text and file modes. Free, no upload.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>Base64 Encoder/Decoder</h1>
+    <p class="tool-description">Encode text or files to Base64, or decode Base64 back to text or files.</p>
+
+    <div class="tabs" id="modeTabs">
+      <button type="button" class="tab active" data-tab="textMode">Text / Base64</button>
+      <button type="button" class="tab" data-tab="fileMode">File / Base64</button>
+    </div>
+
+    <!-- Text Mode -->
+    <div class="tab-content active" id="textMode">
+      <div class="editor-panes">
+        <div class="editor-pane">
+          <label for="textInput" class="editor-pane-label">Plain Text</label>
+          <textarea id="textInput" placeholder="Type or paste text here..."></textarea>
+        </div>
+        <div class="editor-pane">
+          <label for="base64Output" class="editor-pane-label">Base64</label>
+          <textarea id="base64Output" placeholder="Base64 output will appear here..."></textarea>
+        </div>
+      </div>
+      <div class="btn-group" style="justify-content:center">
+        <button type="button" class="btn btn-primary" id="encodeTextBtn">Encode</button>
+        <button type="button" class="btn btn-secondary" id="decodeTextBtn">Decode</button>
+        <button type="button" class="btn btn-outline" id="copyTextBtn">Copy Result</button>
+      </div>
+    </div>
+
+    <!-- File Mode -->
+    <div class="tab-content" id="fileMode">
+      <div class="tool-controls">
+        <div class="control-row">
+          <label>Encode a file to Base64:</label>
+          <button type="button" class="btn btn-outline btn-small" id="chooseFileBtn">Choose File</button>
+          <input type="file" id="b64FileInput" style="display:none">
+          <span id="b64FileName" style="font-size:0.85rem;color:#475569;overflow-wrap:anywhere"></span>
+        </div>
+      </div>
+      <div class="editor-pane" style="margin-top:1rem">
+        <label for="fileBase64Output" class="editor-pane-label">Base64 Data URI</label>
+        <textarea id="fileBase64Output" placeholder="Base64 data URI will appear here..." style="min-height:200px"></textarea>
+      </div>
+      <div class="btn-group mt-1" style="justify-content:center">
+        <button type="button" class="btn btn-primary" id="copyFileBtn">Copy Base64</button>
+      </div>
+      <hr style="margin:1.5rem 0;border:none;border-top:1px solid #E5E7EB">
+      <div class="tool-controls">
+        <div class="control-row">
+          <label for="decodeFileInput">Decode Base64 back to file:</label>
+        </div>
+      </div>
+      <div class="editor-pane" style="margin-top:0.5rem">
+        <div class="editor-pane-label">Paste Base64 Data URI</div>
+        <textarea id="decodeFileInput" placeholder="Paste a Base64 data URI (e.g. data:image/png;base64,...)" style="min-height:100px"></textarea>
+      </div>
+      <div class="btn-group mt-1" style="justify-content:center">
+        <button type="button" class="btn btn-secondary" id="decodeFileBtn">Download as File</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none;margin-top:1rem"></div>
+
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use Base64 Encoder/Decoder</h2>
+      <ol>
+        <li><strong>Text mode:</strong> Type text on the left and click "Encode" to get Base64, or paste Base64 on the right and click "Decode."</li>
+        <li><strong>File mode:</strong> Upload any file to get its Base64 data URI. To decode, paste a data URI and click "Download as File."</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('Converter', 'Base64 Encoder/Decoder');
+      renderRelatedTools('base64', 'Converter');
+      initTabs(document.getElementById('modeTabs'));
+
+      const textInput = document.getElementById('textInput');
+      const base64Output = document.getElementById('base64Output');
+      const statusBar = document.getElementById('statusBar');
+      const b64FileInput = document.getElementById('b64FileInput');
+      const chooseFileBtn = document.getElementById('chooseFileBtn');
+      const b64FileName = document.getElementById('b64FileName');
+      const fileBase64Output = document.getElementById('fileBase64Output');
+      const decodeFileInput = document.getElementById('decodeFileInput');
+
+      const utf8Encoder = new TextEncoder();
+      const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+      const MAX_TEXTAREA_DISPLAY = 2 * 1024 * 1024;
+      let fullFileDataUri = '';
+
+      function encodeTextToBase64(text) {
+        const bytes = utf8Encoder.encode(text);
+        const chunkSize = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function decodeBase64ToText(b64) {
+        const cleaned = b64.replace(/\s+/g, '');
+        const binary = atob(cleaned);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return utf8Decoder.decode(bytes);
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(temp);
+        if (!ok) throw new Error('Clipboard copy failed');
+      }
+
+      textInput.addEventListener('input', () => {
+        if (!textInput.value) {
+          base64Output.value = '';
+          showStatus(statusBar, '');
+          return;
+        }
+        try {
+          base64Output.value = encodeTextToBase64(textInput.value);
+          showStatus(statusBar, '');
+        } catch (e) {
+          base64Output.value = '';
+        }
+      });
+
+      document.getElementById('encodeTextBtn').addEventListener('click', () => {
+        if (!textInput.value) {
+          base64Output.value = '';
+          showStatus(statusBar, 'Enter text to encode first.', 'error');
+          return;
+        }
+        try {
+          base64Output.value = encodeTextToBase64(textInput.value);
+          showStatus(statusBar, 'Encoded text to Base64.', 'success');
+        } catch (e) {
+          showStatus(statusBar, 'Error encoding: ' + e.message, 'error');
+        }
+      });
+
+      document.getElementById('decodeTextBtn').addEventListener('click', () => {
+        if (!base64Output.value.trim()) {
+          showStatus(statusBar, 'Enter Base64 text to decode first.', 'error');
+          return;
+        }
+        try {
+          textInput.value = decodeBase64ToText(base64Output.value);
+          showStatus(statusBar, 'Decoded Base64 to text.', 'success');
+        } catch (e) {
+          showStatus(statusBar, 'Error decoding: invalid Base64 or non-UTF-8 text.', 'error');
+        }
+      });
+
+      document.getElementById('copyTextBtn').addEventListener('click', async () => {
+        if (!base64Output.value) {
+          showStatus(statusBar, 'Nothing to copy yet.', 'error');
+          return;
+        }
+        try {
+          await copyText(base64Output.value);
+          showStatus(statusBar, 'Copied to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard.', 'error');
+        }
+      });
+
+      chooseFileBtn.addEventListener('click', () => {
+        b64FileInput.click();
+      });
+
+      b64FileInput.addEventListener('change', () => {
+        const file = b64FileInput.files[0];
+        b64FileInput.value = '';
+        if (!file) return;
+        checkFileSize(file);
+        b64FileName.textContent = `${file.name} (${formatFileSize(file.size)})`;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          fullFileDataUri = e.target.result || '';
+          if (fullFileDataUri.length > MAX_TEXTAREA_DISPLAY) {
+            fileBase64Output.value = fullFileDataUri.slice(0, 4096) + '\n... [Preview truncated to keep page responsive]';
+            showStatus(
+              statusBar,
+              `Encoded ${file.name} (${formatFileSize(file.size)}). Preview truncated; click "Copy Base64" to copy the full Data URI.`,
+              'info'
+            );
+          } else {
+            fileBase64Output.value = fullFileDataUri;
+            showStatus(statusBar, `Encoded ${file.name} (${formatFileSize(file.size)}) to Base64.`, 'success');
+          }
+        };
+        reader.onerror = () => {
+          showStatus(statusBar, 'Failed to read selected file.', 'error');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      fileBase64Output.addEventListener('input', () => {
+        fullFileDataUri = fileBase64Output.value;
+      });
+
+      document.getElementById('copyFileBtn').addEventListener('click', async () => {
+        const payload = fullFileDataUri || fileBase64Output.value;
+        if (!payload) {
+          showStatus(statusBar, 'Choose a file to encode first.', 'error');
+          return;
+        }
+        try {
+          await copyText(payload);
+          showStatus(statusBar, 'Copied Base64 Data URI to clipboard.', 'success');
+        } catch (err) {
+          showStatus(statusBar, 'Unable to copy to clipboard.', 'error');
+        }
+      });
+
+      document.getElementById('decodeFileBtn').addEventListener('click', () => {
+        const dataUri = decodeFileInput.value.trim();
+        const match = dataUri.match(/^data:([^;,]+)?(?:;[^,]*)?;base64,([\s\S]+)$/i);
+        if (!match) {
+          showStatus(statusBar, 'Invalid data URI. Expected format: data:<mime>;base64,...', 'error');
+          return;
+        }
+        try {
+          const mime = (match[1] || 'application/octet-stream').toLowerCase();
+          const b64data = match[2].replace(/\s+/g, '');
+          const binary = atob(b64data);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: mime });
+          let ext = extFromMime(mime);
+          if (ext === 'bin' && mime.includes('/')) {
+            const rawSub = mime.split('/')[1].split('+')[0].replace(/[^a-z0-9]/gi, '');
+            if (rawSub) ext = rawSub;
+          }
+          downloadBlob(blob, `decoded-file.${ext}`);
+          showStatus(statusBar, `Decoded and downloaded decoded-file.${ext}.`, 'success');
+        } catch (e) {
+          showStatus(statusBar, 'Error decoding: ' + e.message, 'error');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

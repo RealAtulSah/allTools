@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>PDF Splitter | Free Online Tool | PixelPress</title>
+  <meta name="description" content="Split a PDF into separate files by page ranges. Free, no upload - processed in your browser.">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to content</a>
+  <div id="site-header"></div>
+  <div class="ad-slot ad-slot-header"><!-- AdSense --></div>
+
+  <main id="main-content" class="tool-page">
+    <nav class="breadcrumb" id="breadcrumb"></nav>
+    <h1>PDF Splitter</h1>
+    <p class="tool-description">Split a PDF into separate files by page ranges you specify.</p>
+
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg></span>
+      <p>Drag &amp; drop your PDF here, or</p>
+      <button type="button" class="btn btn-primary">Choose File</button>
+      <input type="file" id="fileInput" accept="application/pdf">
+      <p class="upload-hint">Accepts: PDF</p>
+    </div>
+
+    <div class="tool-controls" id="toolControls" style="display:none">
+      <div class="control-row">
+        <label>Total Pages</label>
+        <span id="totalPages">-</span>
+      </div>
+      <div class="control-row">
+        <label for="splitMode">Split Mode</label>
+        <select id="splitMode">
+          <option value="ranges">Custom Ranges</option>
+          <option value="each">Every Page (one file per page)</option>
+        </select>
+      </div>
+      <div class="control-row" id="rangesRow">
+        <label for="rangesInput">Page Ranges</label>
+        <input type="text" id="rangesInput" placeholder="e.g. 1-3, 4-6, 7-10">
+        <span class="help-text">Comma-separated ranges. Example: 1-3, 4-6, 7-10</span>
+      </div>
+      <div id="splitPreview" class="status-bar" style="display:none"></div>
+    </div>
+
+    <button type="button" class="btn btn-download" id="downloadBtn" style="display:none">Download Split PDFs (ZIP)</button>
+    <div class="ad-slot ad-slot-content"><!-- AdSense --></div>
+
+    <section class="how-to-use">
+      <h2>How to Use PDF Splitter</h2>
+      <ol>
+        <li>Upload a PDF file.</li>
+        <li>Choose "Custom Ranges" and enter page ranges (e.g. 1-3, 4-6), or select "Every Page" to split each page into its own file.</li>
+        <li>Click "Download Split PDFs (ZIP)" to get a ZIP archive of the split PDFs.</li>
+      </ol>
+    </section>
+    <section class="related-tools" id="relatedTools"></section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="../js/tool-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      renderBreadcrumb('PDF', 'PDF Splitter');
+      renderRelatedTools('split-pdf', 'PDF');
+
+      const uploadZone = document.getElementById('uploadZone');
+      const fileInput = document.getElementById('fileInput');
+      const toolControls = document.getElementById('toolControls');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const totalPagesEl = document.getElementById('totalPages');
+      const splitMode = document.getElementById('splitMode');
+      const rangesRow = document.getElementById('rangesRow');
+      const rangesInput = document.getElementById('rangesInput');
+      const splitPreview = document.getElementById('splitPreview');
+
+      let currentFile = null;
+      let pdfBytes = null;
+      let pageCount = 0;
+
+      initUploadZone(uploadZone, fileInput, handleFile);
+
+      async function handleFile(file) {
+        try {
+          const bytes = await file.arrayBuffer();
+          const { PDFDocument } = PDFLib;
+          const pdf = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+          currentFile = file;
+          pdfBytes = bytes;
+          pageCount = pdf.getPageCount();
+          totalPagesEl.textContent = `${pageCount} page${pageCount !== 1 ? 's' : ''}`;
+
+          uploadZone.style.display = 'none';
+          toolControls.style.display = '';
+          downloadBtn.style.display = '';
+          updatePreview();
+        } catch (err) {
+          showStatus(splitPreview, 'Error loading PDF: ' + err.message, 'error');
+          toolControls.style.display = '';
+        }
+      }
+
+      splitMode.addEventListener('change', () => {
+        rangesRow.style.display = splitMode.value === 'ranges' ? '' : 'none';
+        updatePreview();
+      });
+
+      rangesInput.addEventListener('input', updatePreview);
+
+      function parseRanges() {
+        if (splitMode.value === 'each') {
+          const ranges = [];
+          for (let i = 1; i <= pageCount; i++) ranges.push([i, i]);
+          return { ranges, error: null };
+        }
+        const text = rangesInput.value.trim();
+        if (!text) return { ranges: [], error: null };
+
+        const tokens = text.split(',').map(t => t.trim()).filter(Boolean);
+        const ranges = [];
+        for (const token of tokens) {
+          const rangeMatch = token.match(/^(\d+)\s*-\s*(\d+)$/);
+          const singleMatch = token.match(/^(\d+)$/);
+          if (rangeMatch) {
+            const a = parseInt(rangeMatch[1], 10);
+            const b = parseInt(rangeMatch[2], 10);
+            if (a < 1 || b < a || b > pageCount) {
+              return { ranges: [], error: `Range "${token}" is out of bounds (1-${pageCount}).` };
+            }
+            ranges.push([a, b]);
+          } else if (singleMatch) {
+            const n = parseInt(singleMatch[1], 10);
+            if (n < 1 || n > pageCount) {
+              return { ranges: [], error: `Page "${token}" is out of bounds (1-${pageCount}).` };
+            }
+            ranges.push([n, n]);
+          } else {
+            return { ranges: [], error: `Invalid range syntax: "${token}". Use formats like 1-3, 5.` };
+          }
+        }
+        return { ranges, error: null };
+      }
+
+      function updatePreview() {
+        const { ranges, error } = parseRanges();
+        if (error) {
+          showStatus(splitPreview, error, 'error');
+          return;
+        }
+        if (ranges.length > 0) {
+          const summary = ranges.map(r => r[0] === r[1] ? `Page ${r[0]}` : `Pages ${r[0]}-${r[1]}`).join(', ');
+          showStatus(splitPreview, `Will create ${ranges.length} file${ranges.length !== 1 ? 's' : ''}: ${summary}`, 'info');
+        } else {
+          splitPreview.style.display = 'none';
+        }
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        const { ranges, error } = parseRanges();
+        if (error) {
+          showStatus(splitPreview, error, 'error');
+          return;
+        }
+        if (ranges.length === 0) {
+          showStatus(splitPreview, 'Please enter valid page ranges.', 'error');
+          return;
+        }
+
+        downloadBtn.textContent = 'Splitting...';
+        downloadBtn.disabled = true;
+
+        try {
+          const { PDFDocument } = PDFLib;
+          const sourcePdf = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+          const zip = new JSZip();
+          const baseName = getFileNameWithoutExt(currentFile.name);
+
+          for (let idx = 0; idx < ranges.length; idx++) {
+            const [start, end] = ranges[idx];
+            const newPdf = await PDFDocument.create();
+            const indices = [];
+            for (let i = start - 1; i <= end - 1; i++) indices.push(i);
+            const pages = await newPdf.copyPages(sourcePdf, indices);
+            pages.forEach(p => newPdf.addPage(p));
+            const newBytes = await newPdf.save();
+            const label = start === end ? `page-${start}` : `pages-${start}-${end}`;
+            zip.file(`${baseName}-${idx + 1}-${label}.pdf`, newBytes);
+          }
+
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          downloadBlob(zipBlob, `${baseName}-split.zip`);
+          showStatus(splitPreview, `Created ${ranges.length} split PDF${ranges.length !== 1 ? 's' : ''} in ${baseName}-split.zip.`, 'success');
+        } catch (err) {
+          showStatus(splitPreview, 'Error splitting PDF: ' + err.message, 'error');
+        }
+
+        downloadBtn.textContent = 'Download Split PDFs (ZIP)';
+        downloadBtn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>
