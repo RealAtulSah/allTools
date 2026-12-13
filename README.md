@@ -1,4 +1,4 @@
-# PixelPress | 100% Client-Side Web Toolbox
+# allTools | 100% Client-Side Web Toolbox
 
 [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
@@ -12,7 +12,9 @@
 [![DOMPurify](https://img.shields.io/badge/DOMPurify-3.2.4-166534?style=flat-square)](https://github.com/cure53/DOMPurify)
 [![QRCode.js](https://img.shields.io/badge/QRCode.js-1.0.0-0F172A?style=flat-square)](https://davidshimjs.github.io/qrcodejs/)
 
-PixelPress is a static, zero-backend, 100% client-side web application offering 34 browser-based tools across image editing, PDF manipulation, and data/text conversion. Every file is processed locally on the user's device using standard Web APIs and pinned client-side libraries, with zero file uploads to any server.
+allTools is a static, zero-backend, 100% client-side web application offering 34 browser-based tools across image editing, PDF manipulation, and data/text conversion. Every file is processed locally on the user's device using standard Web APIs and pinned client-side libraries, with zero file uploads to any server.
+
+Live deployment: [https://realatulsah.github.io/allTools/index.html](https://realatulsah.github.io/allTools/index.html)
 
 ---
 
@@ -33,7 +35,7 @@ PixelPress is a static, zero-backend, 100% client-side web application offering 
 
 ## Purpose & Privacy Guarantee
 
-Online file converters frequently require uploading personal photos, confidential contracts, and sensitive datasets to remote servers. PixelPress eliminates server-side exposure by executing all parsing, transformation, rendering, encryption, and packaging entirely inside the user's web browser:
+Online file converters frequently require uploading personal photos, confidential contracts, and sensitive datasets to remote servers. allTools eliminates server-side exposure by executing all parsing, transformation, rendering, encryption, and packaging entirely inside the user's web browser:
 
 - **100% Client-Side Processing:** Built with plain HTML5, CSS3, and ES6+ JavaScript using the HTML5 Canvas API, `File` / `Blob` / `ArrayBuffer` APIs, `URL.createObjectURL`, and pinned client-side libraries.
 - **Zero File Uploads:** No backend endpoints exist. Files never leave the user's device, and `contact.html` explicitly generates `mailto:` links or copies formatted messages to the clipboard without server transmission.
@@ -47,7 +49,7 @@ Online file converters frequently require uploading personal photos, confidentia
 - **34 Dedicated Tool Pages:** Clean URLs under `tools/*.html` (13 Image tools, 11 PDF tools, 10 Converter & Utility tools) with individual breadcrumbs, "How to Use" guides, and related-tool recommendations.
 - **Dynamic Catalog, Search & Filtering:** `js/tool-data.js` acts as the single source of truth for tool metadata, driving homepage rendering, category pills (`All`, `Image`, `PDF`, `Converter`), URL query parameters (`?cat=` and `?q=`), and live search.
 - **Custom 24-Bit BMP Encoder:** `js/main.js` implements `canvasToBmpBlob()` to write uncompressed 24-bit BGR `BITMAPFILEHEADER` / `BITMAPINFOHEADER` buffers with alpha-to-white compositing directly in the browser.
-- **Responsive Mobile-First Layout:** Progressive breakpoints (`640px`, `960px`, `1320px`) with accessible skip links, focus-visible rings, mobile navigation drawer, and `prefers-reduced-motion` support.
+- **Responsive Mobile-First Layout:** Progressive breakpoints (`640px`, `960px`, `1320px`) with accessible skip links, focus-visible rings, mobile navigation drawer, SVG favicon (`favicon.svg`), and `prefers-reduced-motion` support.
 - **Monetization Placeholder Layout:** Pre-configured `.ad-slot-header`, `.ad-slot-content`, and desktop gutter `.ad-slot-side` containers ready for Google AdSense activation.
 
 ---
@@ -61,7 +63,7 @@ flowchart LR
   User["User (Local Files & Inputs)"]
   Browser["Browser Runtime (DOM, Canvas, Memory, Blob URLs)"]
   CDN["External Static CDN Assets (SRI-Pinned JS Libraries)"]
-  System["PixelPress Client-Side Toolbox"]
+  System["allTools Client-Side Toolbox"]
 
   User -->|"Selects files, pastes text, adjusts tool controls"| System
   System -->|"Live previews, status messages, Blob downloads"| User
@@ -131,14 +133,15 @@ flowchart LR
 
 ## Architecture & Components
 
-PixelPress uses a zero-build static architecture with shared UI scaffolding and self-contained tool scripts:
+allTools uses a zero-build static architecture with shared UI scaffolding and self-contained tool scripts:
 
 | Component | Responsibility |
 | :--- | :--- |
-| `index.html` | Homepage shell containing hero section, `#categoryPills`, `#toolGrid`, and AdSense slots. |
+| `index.html` | Homepage shell containing hero section, `#categoryPills`, `#toolGrid`, SVG favicon link, and AdSense slots. |
+| `favicon.svg` | Minimal SVG icon referenced across root and tool pages for crisp browser tab branding. |
 | `about.html`, `privacy.html`, `terms.html`, `contact.html` | Informational and legal pages plus a client-side `mailto:` / clipboard contact form. |
 | `js/tool-data.js` | Defines `TOOLS` (34 objects with `name`, `slug`, `category`, optional `categories`, `description`, inline SVG `icon`, and `keywords`). |
-| `js/main.js` | Shared module loaded on every page: renders sticky header/nav/search, mobile drawer, footer, tool grid, breadcrumbs, related tools, drag-and-drop upload zones, `escapeHtml()`, `showStatus()`, 50 MB file-size warning, `downloadBlob()`, 24-bit BMP export (`canvasToBmpBlob`), drag reordering, tab switching, and placeholder ad banners. |
+| `js/main.js` | Shared module loaded on every page: renders sticky header/nav/search (`allTools` brand mark), mobile drawer, footer, tool grid, breadcrumbs, related tools, drag-and-drop upload zones, `escapeHtml()`, `showStatus()`, 50 MB file-size warning, `downloadBlob()`, 24-bit BMP export (`canvasToBmpBlob`), drag reordering, tab switching, and placeholder ad banners. |
 | `css/style.css` | Mobile-first design system with CSS custom properties, accessibility helpers (`.skip-link`, `.visually-hidden`, `:focus-visible`), grid/flex layouts, and responsive breakpoints at `640px`, `960px`, and `1320px`. |
 | `tools/*.html` | 34 standalone HTML pages, each containing semantic tool markup, shared `js/tool-data.js` + `js/main.js`, pinned CDN libraries (when required), and page-scoped event-driven JavaScript. |
 
@@ -162,7 +165,7 @@ PixelPress uses a zero-build static architecture with shared UI scaffolding and 
 
 ## Security Hardening
 
-All 39 HTML pages and shared JavaScript modules enforce strict client-side security and privacy controls:
+All 39 HTML pages and shared JavaScript modules of allTools enforce strict client-side security and privacy controls:
 
 - **Subresource Integrity (SRI):** Every external CDN `<script>` tag across `tools/*.html` uses a pinned version with `integrity="sha384-..."` and `crossorigin="anonymous"`. Converter CDN scripts (`jsPDF`, `Marked`, `DOMPurify`, `QRCode.js`) also include `referrerpolicy="no-referrer"`.
 - **Referrer Suppression:** All 39 HTML pages (`5` root pages + `34` tool pages) include `<meta name="referrer" content="no-referrer">` in `<head>`.
@@ -241,6 +244,7 @@ tools2/
 ├── contact.html                      # Static mailto:/clipboard contact form
 ├── privacy.html                      # Privacy policy
 ├── terms.html                        # Terms of service
+├── favicon.svg                       # SVG site favicon
 ├── README.md                         # Project documentation
 ├── tools2-editing.md                 # Persistent project memory & engineering log
 ├── css/
@@ -305,7 +309,7 @@ Open `http://localhost:8000` in a modern browser.
 
 ### Static Deployment
 
-PixelPress deploys directly as static files on any CDN or static host:
+allTools deploys directly as static files on any CDN or static host (currently live on GitHub Pages at [https://realatulsah.github.io/allTools/index.html](https://realatulsah.github.io/allTools/index.html)):
 
 - **GitHub Pages:** Push the repository and enable Pages from the target branch root (`/`).
 - **Cloudflare Pages:** Connect the repository with no build command and output directory `.` (root).

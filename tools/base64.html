@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
-  <title>Base64 Encoder/Decoder | Free Online Tool | PixelPress</title>
+  <title>Base64 Encoder/Decoder | Free Online Tool | allTools</title>
   <meta name="description" content="Encode text or files to Base64, or decode Base64 back. Supports text and file modes. Free, no upload.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
@@ -46,9 +47,9 @@
     <div class="tab-content" id="fileMode">
       <div class="tool-controls">
         <div class="control-row">
-          <label>Encode a file to Base64:</label>
+          <label for="b64FileInput">Encode a file to Base64:</label>
           <button type="button" class="btn btn-outline btn-small" id="chooseFileBtn">Choose File</button>
-          <input type="file" id="b64FileInput" style="display:none">
+          <input type="file" id="b64FileInput" aria-label="Choose file to encode to Base64" style="display:none">
           <span id="b64FileName" style="font-size:0.85rem;color:#475569;overflow-wrap:anywhere"></span>
         </div>
       </div>

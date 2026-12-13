@@ -1,5 +1,5 @@
 /**
- * PixelPress | Shared Main JavaScript
+ * allTools | Shared Main JavaScript
  * Renders header, footer, search, category filters, upload zones,
  * breadcrumbs, related tools, BMP export, and file-size warnings.
  * Loaded on every page.
@@ -69,7 +69,7 @@ function renderHeader() {
   el.innerHTML = `
     <header class="site-header">
       <div class="header-inner">
-        <a href="${BASE}index.html" class="site-logo">Pixel<span class="accent">Press</span></a>
+        <a href="${BASE}index.html" class="site-logo">all<span class="accent">Tools</span></a>
         <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="headerNav">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
           <span>Menu</span>
@@ -158,7 +158,7 @@ function renderFooter() {
           <a href="${BASE}contact.html">Contact</a>
         </nav>
         <div class="footer-meta">
-          <div class="footer-copy">&copy; ${new Date().getFullYear()} PixelPress. All rights reserved.</div>
+          <div class="footer-copy">&copy; ${new Date().getFullYear()} allTools. All rights reserved.</div>
           <div class="footer-attribution"><a href="https://atulsah.in" target="_blank" rel="noopener noreferrer">Developed by Atul Sah</a></div>
         </div>
         <div class="footer-privacy-note">All files are processed locally in your browser. Nothing is ever uploaded to a server.</div>

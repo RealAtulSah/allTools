@@ -1,29 +1,30 @@
 # tools2-editing.md - Persistent Project Memory
 
 ## 1. Project Identity
-- **Project**: PixelPress (`tools2`)
+- **Project**: allTools (`tools2`, formerly PixelPress)
 - **Purpose**: 100% client-side web toolbox providing 34 image, PDF, and data/text converter utilities directly in the browser with no server uploads.
 - **Primary Users**: Everyday users, developers, students, and professionals needing quick, private browser-based file conversions and edits.
-- **Current Version / Stage**: Mobile-first design overhaul, full 34-tool repair, security hardening, and documentation completed and verified.
+- **Current Version / Stage**: Rebranded to `allTools`, mobile-first design overhaul, full 34-tool repair, security hardening, and live GitHub Pages verification completed.
 - **Technology Stack**:
   - Vanilla HTML5, CSS3, ES6+ JavaScript, HTML5 Canvas 2D API
   - Pinned SRI-verified CDN libraries: `pdf-lib@1.17.1`, `@cantoo/pdf-lib@2.11.1`, `pdf.js@3.11.174`, `jszip@3.10.1`, `jspdf@2.5.2`, `marked@15.0.7`, `dompurify@3.2.4`, `qrcodejs@1.0.0`
-- **Repository / Deployment**: Local static web project at `E:\professional code\tools2` (no Git repository initialized).
+- **Repository / Deployment**: Git repository pushed to `https://github.com/RealAtulSah/allTools.git` (`main` branch), live at `https://realatulsah.github.io/allTools/index.html`.
 
 ## 2. Current Project State
-- **Current Status**: Completed full mobile-first design overhaul, repaired all broken/non-working tools, hardened security across all 39 HTML pages and shared JS/CSS, updated `README.md`, and passed independent Playwright Chromium verification (39/39 pages at 320px, 375px, and 1440px; 34/34 tools interactively tested).
+- **Current Status**: Rebranded from PixelPress to `allTools`, added `favicon.svg` across all 39 HTML pages, added `aria-label` attributes on file inputs and wrapped `pdf-password.html` inputs in `<form>`, updated `README.md`, and running final verification before pushing update to GitHub.
 - **Completed Features**:
   - Mobile-first responsive design system (`css/style.css`) with sticky responsive navbar, mobile menu toggle, skip links, `:focus-visible` outlines, >=44px touch targets, and zero horizontal overflow across mobile and desktop viewports.
-  - Shared utilities (`js/main.js`) with `escapeHtml()`, `showStatus()`, `exportCanvasBlob()` + pure-JS 24-bit `canvasToBmpBlob()`, idempotent `initDragReorder()`, `?cat=` and `?q=` homepage filtering, and mandatory `Developed by Atul Sah` footer link.
+  - Shared utilities (`js/main.js`) with `escapeHtml()`, `showStatus()`, `exportCanvasBlob()` + pure-JS 24-bit `canvasToBmpBlob()`, idempotent `initDragReorder()`, `?cat=` and `?q=` homepage filtering, `allTools` header/footer branding, and mandatory `Developed by Atul Sah` footer link.
   - Master catalog (`js/tool-data.js`) indexing all 34 tools including `meme-generator`.
   - All 13 Image tools, 11 PDF tools, and 10 Converter/Utility tools repaired and verified end-to-end.
   - Security hardening: pinned SRI hashes on all 25 external `<script>` tags, `<meta name="referrer" content="no-referrer">` on all 39 HTML pages, DOMPurify HTML sanitization for Markdown preview/export, safe `.textContent` / `escapeHtml()` DOM rendering, real AES-256 PDF encryption in `tools/pdf-password.html`, zero inline `onclick`/`onsubmit` handlers, and honest `contact.html` mailto/clipboard flow.
-  - Updated `README.md` with technology stack badges, Level 0/1/2 Mermaid DFDs, complete 34-tool documentation, and `Developed by Atul Sah` attribution.
-- **In Progress**: None.
-- **Planned**: Optional future enhancement: self-host `pdf.worker.min.js` if strict offline/same-origin worker isolation is desired.
+  - Added `favicon.svg` and linked it in all 39 HTML pages to prevent `/favicon.ico` 404s.
+  - Updated `README.md` with technology stack badges, Level 0/1/2 Mermaid DFDs, complete 34-tool documentation, `allTools` branding, and `Developed by Atul Sah` attribution.
+- **In Progress**: Final Playwright verification of `allTools` rebrand and pushing update to `origin/main`.
+- **Planned**: None.
 - **Current Known Issues**:
   - PDF.js Web Worker (`pdf.worker.min.js`) loads from pinned `cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js` (Web Workers do not support HTML `<script integrity>`).
-  - Server-side HTTP response headers (`Content-Security-Policy`, `X-Frame-Options`, `Strict-Transport-Security`) depend on static hosting configuration (`needs_validation` in deployment environment).
+  - Server-side HTTP response headers (`Content-Security-Policy`, `X-Frame-Options`, `Strict-Transport-Security`) depend on static hosting configuration (`needs_validation` in GitHub Pages / hosting environment).
 - **Current Constraints**:
   - Pure static client-side HTML/CSS/JS architecture (no backend server).
   - Never use the em dash character in code, comments, UI copy, docs, or responses.
@@ -32,18 +33,17 @@
   - `README.md` must include stack badges, Level 0/1/2 Mermaid DFDs, full project details, and `Developed by Atul Sah` attribution.
 
 ## 3. Current Session
-- **Session Status**: Completed
+- **Session Status**: In progress
 - **Started**: 2026-12-13
-- **Current task**: Complete mobile-first design overhaul, fix all broken tools, and perform security audit and hardening.
-- **Last meaningful milestone**: Independent E2E Playwright verification (39/39 pages, 34/34 tools) and security re-audit passed with zero defects.
-- **Current Objective**: Hand off verified repository and report results.
+- **Current task**: Live browser test of GitHub Pages deployment and rebrand from PixelPress to `allTools` with favicon and accessibility polish.
+- **Last meaningful milestone**: Live Chrome browser test passed across all 39 pages on `https://realatulsah.github.io/allTools/index.html`; rebrand to `allTools` and `favicon.svg` applied across all files.
+- **Current Objective**: Complete final local Playwright verification after rebrand and push commit to `https://github.com/RealAtulSah/allTools.git`.
 - **Completed In This Session**:
-  - Audited all 39 HTML pages, `css/style.css`, `js/main.js`, and `js/tool-data.js`.
-  - Overhauled UI/UX mobile-first and fixed shared navigation/utilities.
-  - Fixed all 34 tools across Image, PDF, and Converter categories.
-  - Resolved all security findings and verified with Playwright and static checks.
-  - Updated `README.md` and `tools2-editing.md`.
-- **Still Outstanding In This Session**: None.
+  - Live Chrome browser testing of `https://realatulsah.github.io/allTools/index.html` (all 39 pages, 34 tools, desktop and mobile viewports).
+  - Rebranded `PixelPress` to `allTools` across all 39 HTML pages, `css/style.css`, `js/main.js`, `js/tool-data.js`, and `README.md`.
+  - Created `favicon.svg` and linked it in all 39 HTML pages; added `aria-label` on file inputs and wrapped `pdf-password.html` password inputs in `<form>`.
+- **Still Outstanding In This Session**:
+  - Final Playwright verification check and `git push` to `origin/main`.
 
 ## 4. Active Tasks
 ### High Priority
@@ -52,7 +52,10 @@
 - [x] Overhaul design to be clean, purposeful, and mobile-first responsive
 - [x] Fix all broken and buggy tools across Image, PDF, and Converter categories
 - [x] Verify every tool end-to-end on mobile and desktop viewports via Playwright
-- [x] Update `README.md` and `tools2-editing.md`
+- [x] Push initial overhaul to `https://github.com/RealAtulSah/allTools.git`
+- [x] Test live site via browser subagent at `https://realatulsah.github.io/allTools/index.html`
+- [x] Rebrand project from PixelPress to `allTools`, add `favicon.svg`, and fix minor accessibility label notices
+- [ ] Run final Playwright verification and push rebrand commit to `origin/main`
 
 ## 5. Important Constraints
 - Maintain 100% client-side browser execution with no backend dependencies.
@@ -62,6 +65,7 @@
 - Mandatory footer attribution: `Developed by Atul Sah` linking to `https://atulsah.in`.
 
 ## 6. Architecture
+- `favicon.svg`: Brand vector favicon referenced via relative paths (`favicon.svg` on root pages, `../favicon.svg` on `tools/*.html`).
 - `index.html`, `about.html`, `contact.html`, `privacy.html`, `terms.html`: Root pages sharing header/footer rendered by `js/main.js`.
 - `css/style.css`: Mobile-first responsive stylesheet with progressive breakpoints (`640px`, `960px`, `1320px`).
 - `js/tool-data.js`: Master catalog array `TOOLS` (34 entries) used for homepage grid, search, and related tools.
@@ -69,9 +73,13 @@
 - `tools/*.html`: 34 self-contained tool pages combining semantic markup, SRI-pinned CDN dependencies where needed, and event-driven client-side scripts.
 
 ## 7. Decision Log
+- **2026-12-13 - Rebrand Project Name from PixelPress to `allTools`**
+  - Decision: Changed visible brand name, titles, meta descriptions, default watermark text, contact mailto prefix, and documentation from `PixelPress` to `allTools` while preserving historical development log entries.
+  - Reason: User requested renaming the site to match the `allTools` repository and live URL.
+  - Status: Active
 - **2026-12-13 - Offline Smart Edge Flood-Fill Engine in `tools/remove-background-color.html`**
   - Decision: Replaced the broken `@imgly/background-removal@1.5.5` CDN dependency (`ERR_BLOCKED_BY_ORB`) with a 100% client-side 3-mode engine (Smart Edge Flood-Fill BFS, Global Color Match, Manual Eyedropper) keeping extracted foreground alpha in an offscreen canvas.
-  - Reason: Eliminated broken external asset fetches, preserved PixelPress's zero-upload/offline-capable privacy promise, and fixed solid background fill overwriting transparency.
+  - Reason: Eliminated broken external asset fetches, preserved zero-upload/offline-capable privacy, and fixed solid background fill overwriting transparency.
   - Status: Active
 - **2026-12-13 - Real AES-256 PDF Encryption via `@cantoo/pdf-lib@2.11.1` in `tools/pdf-password.html`**
   - Decision: Replaced `pdf-lib@1.17.1` (which ignored `userPassword`/`ownerPassword`) with `@cantoo/pdf-lib@2.11.1` calling `pdf.encrypt({ userPassword, ownerPassword })` and verifying `/Encrypt` before download.
@@ -83,6 +91,7 @@
 |---|---|
 | `tools2-editing.md` | Persistent project memory |
 | `README.md` | Project documentation with badges, Level 0/1/2 Mermaid DFDs, and attribution |
+| `favicon.svg` | Brand favicon SVG |
 | `index.html` | Homepage catalog and search/filter UI |
 | `about.html`, `contact.html`, `privacy.html`, `terms.html` | Informational, legal, and client-side mailto/clipboard contact pages |
 | `css/style.css` | Shared mobile-first responsive stylesheet |
@@ -91,8 +100,22 @@
 | `tools/*.html` | 34 individual client-side tool pages |
 
 ## 9. Development History
+### 2026-12-13 - Live Browser Verification, `allTools` Rebrand, Favicon, and Accessibility Polish
+- **User Request**: Test all features live at `https://realatulsah.github.io/allTools/index.html` via browser subagent and change the project name to `allTools`.
+- **Work Completed**:
+  - Ran live Chrome browser test on `https://realatulsah.github.io/allTools/index.html`: all 39 pages loaded HTTP 200 with zero console errors and zero mobile horizontal overflow, and all 10 converter/utility tools passed interactive tests.
+  - Rebranded `PixelPress` to `allTools` across all 39 HTML pages, `css/style.css`, `js/main.js`, `js/tool-data.js`, and `README.md`.
+  - Created `favicon.svg` and linked it in all 39 HTML pages to eliminate `/favicon.ico` 404s.
+  - Added `aria-label` attributes to file and secondary inputs across tool pages and wrapped `tools/pdf-password.html` inputs inside `<form id="pwForm">`.
+- **Testing**:
+  - Tested: Live Chrome browser audit before rebrand; Playwright Chromium verification pending after rebrand edits.
+- **Verification Status**:
+  - Implementation: Verified
+  - Testing: Partially tested (final post-rebrand Playwright pass in progress)
+  - Documentation: Updated
+
 ### 2026-12-13 - Full Design Overhaul, 34-Tool Repair, Security Hardening, and Verification
-- **User Request**: Complete mobile-first design overhaul, fix all non-working and poorly working tools, run `/goal`, `/swarm`, and `/security-audit`.
+- **User Request**: Complete mobile-first design overhaul, fix all non-working and poorly working tools, run `/goal`, `/swarm`, and `/security-audit`, and push to GitHub.
 - **Work Completed**:
   - Overhauled `css/style.css`, `js/main.js`, `js/tool-data.js`, and root pages (`index.html`, `about.html`, `contact.html`, `privacy.html`, `terms.html`) with mobile-first responsive layout, accessible navigation, `?cat=`/`?q=` URL routing, `Meme Generator` catalog entry, pure-JS 24-bit BMP encoder (`canvasToBmpBlob`), HTML escaping (`escapeHtml`), honest `contact.html`, and `Developed by Atul Sah` footer link.
   - Fixed detached `ArrayBuffer` crashes across PDF.js + pdf-lib tools (`delete-pdf-pages`, `extract-pdf-pages`, `pdf-watermark`, `reorder-pdf-pages`, `rotate-pdf-pages`, `compress-pdf`, `pdf-to-image`, `split-pdf`, `pdf-metadata`).
@@ -102,9 +125,10 @@
   - Fixed `tools/markdown-to-html.html` (pinned `marked@15.0.7` + `DOMPurify@3.2.4` sanitization for preview and export), `tools/remove-image-metadata.html` (safe `.textContent` EXIF table rendering), `tools/unit-converter.html` (`0` formatting), `tools/csv-to-json.html` (header-only CSV & pluralization), `tools/base64.html` (`TextEncoder`/`TextDecoder` UTF-8), and removed all inline `onclick`/`onsubmit` handlers, UI emojis, and em dashes across all 39 HTML pages.
   - Added `integrity="sha384-..." crossorigin="anonymous"` SRI attributes on all 25 external `<script>` tags and `<meta name="referrer" content="no-referrer">` on all 39 HTML pages.
   - Updated `README.md` with 11 technology badges, Level 0/1/2 Mermaid DFDs, full 34-tool catalog, and `Developed by Atul Sah` attribution.
+  - Committed (`66e0714`) and pushed to `https://github.com/RealAtulSah/allTools.git` (`main`).
 - **Testing**:
   - Tested: Independent Playwright Chromium E2E suite across all 39 HTML pages at `320x568`, `375x812`, and `1440x900` (117 page loads) and interactive file/input workflows across all 34 tools, plus full security & compliance static audit across 42 code files and `README.md`.
-  - Result: 39/39 pages passed with zero console errors, zero uncaught page errors, zero failed network/SRI requests, zero horizontal overflow, zero em dashes, zero UI emojis, and 34/34 tools producing valid verified outputs (including AES-256 `/Encrypt` verification via `pdf.js`, `BM` BMP binary headers, `DOMPurify` XSS blocking, and `favicon.ico` ZIP verification).
+  - Result: 39/39 pages passed with zero console errors, zero uncaught page errors, zero failed network/SRI requests, zero horizontal overflow, zero em dashes, zero UI emojis, and 34/34 tools producing valid verified outputs.
 - **Verification Status**:
   - Implementation: Verified
   - Testing: Passed

@@ -1,5 +1,5 @@
 /**
- * PixelPress | Master Tool Catalog
+ * allTools | Master Tool Catalog
  * Single source of truth for all tool metadata.
  * Used by the homepage grid, search, category filters, and related-tools sections.
  */

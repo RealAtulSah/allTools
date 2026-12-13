@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="no-referrer">
-  <title>Contact Us | PixelPress</title>
-  <meta name="description" content="Prepare a feedback message, tool request, or bug report for PixelPress using your email client or clipboard.">
+  <title>Contact Us | allTools</title>
+  <meta name="description" content="Prepare a feedback message, tool request, or bug report for allTools using your email client or clipboard.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -20,7 +21,7 @@
 
     <section class="how-to-use">
       <div class="form-notice">
-        <strong>Client-Side Notice:</strong> PixelPress is a static web application with no backend server. Submitting this form does not transmit data automatically; instead, you can open your pre-filled message in your default email application or copy it to your clipboard.
+        <strong>Client-Side Notice:</strong> allTools is a static web application with no backend server. Submitting this form does not transmit data automatically; instead, you can open your pre-filled message in your default email application or copy it to your clipboard.
       </div>
 
       <form id="contactForm" novalidate>
@@ -139,7 +140,7 @@
         const email = emailInput.value.trim();
         const subject = subjectInput.value;
         const message = messageInput.value.trim();
-        const fullSubject = `[PixelPress] ${subject}`;
+        const fullSubject = `[allTools] ${subject}`;
         const body = `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\n\n${message}`;
         return { fullSubject, body };
       }
